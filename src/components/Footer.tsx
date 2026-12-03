@@ -5,7 +5,8 @@ import { useContent } from '../content';
 import { submitInquiry } from '../inquiry';
 
 const Footer = () => {
-  const { settings } = useContent();
+  const { settings, themePages } = useContent();
+  const giftLinks = themePages.filter(t => t.id && !t.hidden && t.footer !== false);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
 
@@ -26,7 +27,7 @@ const Footer = () => {
   return (
     <footer className="bg-navy text-white pt-24 pb-12 px-6 md:px-12 lg:px-24">
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-16 mb-24">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 mb-24">
           <div className="space-y-6">
             <Link to="/" className="text-3xl font-serif font-bold tracking-tighter">
               DARINERO<span className="text-copper">.</span>
@@ -55,6 +56,17 @@ const Footer = () => {
               <li><Link to="/about" className="hover:text-copper transition-colors">За нас</Link></li>
             </ul>
           </div>
+
+          {giftLinks.length > 0 && (
+            <div>
+              <h4 className="font-serif text-xl mb-8">Корпоративни подаръци</h4>
+              <ul className="space-y-4 text-white/60 font-light">
+                <li><Link to="/category/christmas-employees" className="hover:text-copper transition-colors">Подаръци за служители</Link></li>
+                {giftLinks.map(t => <li key={t.id}><Link to={'/' + t.id} className="hover:text-copper transition-colors">{t.name}</Link></li>)}
+                <li><Link to="/category/vip-boxes" className="hover:text-copper transition-colors">VIP подаръци</Link></li>
+              </ul>
+            </div>
+          )}
 
           <div>
             <h4 className="font-serif text-xl mb-8">Контакт</h4>

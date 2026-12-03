@@ -99,8 +99,11 @@ function nav_html(): string {
     return $h . '</ul></nav>';
 }
 
-function footer_html(array $s): string {
-    return '<footer><p><strong>DARINERO</strong> – Даринеро ООД. Корпоративни подаръци и подаръчни кутии.</p>'
+function footer_html(array $s, array $c = []): string {
+    $links = '<li><a href="/category/christmas-employees">Подаръци за служители</a></li>';
+    foreach ($c['themePages'] ?? [] as $t) if (!empty($t['id']) && empty($t['hidden']) && ($t['footer'] ?? true) !== false) $links .= '<li><a href="/' . e($t['id']) . '">' . e($t['name'] ?? $t['id']) . '</a></li>';
+    $links .= '<li><a href="/category/vip-boxes">VIP подаръци</a></li>';
+    return '<footer><nav aria-label="Корпоративни подаръци"><ul>' . $links . '</ul></nav><p><strong>DARINERO</strong> – Даринеро ООД. Корпоративни подаръци и подаръчни кутии.</p>'
         . '<p>Адрес: ' . e($s['address'] ?? '') . ' · Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a>'
         . ' · Телефон: <a href="tel:' . e(preg_replace('/\s+/', '', $s['phone'] ?? '')) . '">' . e($s['phone'] ?? '') . '</a></p></footer>';
 }
@@ -305,7 +308,7 @@ function render_route(string $path, array $c): array {
             foreach ($active as $cat) {
                 $h .= '<li><h2>' . e($cat['title'] ?? '') . '</h2><p>' . e($cat['description'] ?? '') . '</p>'
                     . (!empty($cat['priceRange']) ? '<p>Цени: ' . e($cat['priceRange']) . '</p>' : '')
-                    . (!empty($cat['occasion']) ? '<p><a href="/' . e($cat['occasion']) . '">Вижте комплектите</a></p>' : '') . '</li>';
+                    . (($dest = (string) (($cat['link'] ?? '') !== '' ? $cat['link'] : ($cat['occasion'] ?? ''))) !== '' ? '<p><a href="/' . e($dest) . '">Вижте комплектите</a></p>' : '') . '</li>';
             }
             $page['html'] = $h . '</ul><p><a href="/contact">Поискайте оферта</a></p>';
             if (!empty($active[0]['cover'])) $page['image'] = abs_url($active[0]['cover']);
@@ -333,7 +336,8 @@ function render_route(string $path, array $c): array {
         if ($tp && empty($tp['hidden'])) {
             $page['title'] = ($tp['seoTitle'] ?? '') !== '' ? $tp['seoTitle'] . $suffix : ($tp['name'] ?? '') . $suffix;
             $page['description'] = trim_text((string) ($tp['metaDescription'] ?? $tp['intro'] ?? ''));
-            $h = '<h1>' . e($tp['h1'] ?? $tp['name'] ?? '') . '</h1>' . rich_text((string) ($tp['intro'] ?? ''));
+            $h = '<h1>' . e($tp['h1'] ?? $tp['name'] ?? '') . '</h1>';
+            foreach (preg_split('/\n\s*\n/u', trim((string) ($tp['intro'] ?? ''))) as $para) if (trim($para) !== '') $h .= '<p>' . e(trim($para)) . '</p>';
             if (!empty($tp['deadlineEnabled']) && !empty($tp['deadline'])) $h .= '<p><strong>' . e($tp['deadline']) . '</strong></p>';
             $sets = array_values(array_filter($tp['giftSets'] ?? [], fn($g) => empty($g['hidden']) && !empty($g['name'])));
             if ($sets) {
@@ -342,7 +346,22 @@ function render_route(string $path, array $c): array {
                 $h .= '</ul>';
                 if (!empty($sets[0]['image'])) $page['image'] = abs_url($sets[0]['image']);
             }
-            $cats = array_values(array_filter($c['catalogs'] ?? [], fn($x) => ($x['status'] ?? '') === 'active' && ($x['occasion'] ?? '') === $section));
+            foreach ($tp['sections'] ?? [] as $sec) {
+                if (!empty($sec['heading'])) $h .= '<h2>' . e($sec['heading']) . '</h2>';
+                foreach (preg_split('/\n\s*\n/u', trim((string) ($sec['text'] ?? ''))) as $para) if (trim($para) !== '') $h .= '<p>' . e(trim($para)) . '</p>';
+            }
+            $rel = array_values(array_filter(array_map(fn($pid) => by_id($c['products'] ?? [], trim((string) $pid)), $tp['relatedProducts'] ?? [])));
+            if ($rel) {
+                $h .= '<h2>Подходящи предложения</h2><ul>';
+                foreach ($rel as $rp) $h .= '<li><a href="/product/' . e($rp['id']) . '">' . e($rp['title'] ?? '') . '</a>' . (!empty($rp['budget']) ? ' – бюджет ' . e($rp['budget']) : '') . '</li>';
+                $h .= '</ul>';
+            }
+            $relc = array_values(array_filter(array_map(fn($cid) => by_id($c['categories'] ?? [], trim((string) $cid)), $tp['relatedCategories'] ?? [])));
+            if ($relc) {
+                $h .= '<p>Категории: ';
+                $h .= implode(' · ', array_map(fn($rc) => '<a href="/category/' . e($rc['id']) . '">' . e($rc['title'] ?? '') . '</a>', $relc)) . '</p>';
+            }
+            $cats = array_values(array_filter($c['catalogs'] ?? [], fn($x) => ($x['status'] ?? '') === 'active' && (($x['occasion'] ?? '') === $section || ($x['link'] ?? '') === $section)));
             if ($cats) {
                 $h .= '<h2>Каталози</h2><ul>';
                 foreach ($cats as $cat) $h .= '<li>' . e($cat['title'] ?? '') . ' – ' . e($cat['description'] ?? '') . (!empty($cat['priceRange']) ? ' (' . e($cat['priceRange']) . ')' : '') . '</li>';
@@ -356,7 +375,7 @@ function render_route(string $path, array $c): array {
                 if ($fq = faq_schema($faqs)) $page['schema'][] = $fq;
             }
             $page['html'] = $h . '<p><a href="/katalozi">Всички каталози</a> · <a href="/contact">Поискайте оферта</a></p>';
-            $page['schema'][] = breadcrumbs([$home, ['Каталози', '/katalozi'], [$tp['name'] ?? $section, '/' . $section]]);
+            $page['schema'][] = breadcrumbs([$home, [$tp['name'] ?? $section, '/' . $section]]);
         }
     }
 
@@ -367,7 +386,7 @@ function render_route(string $path, array $c): array {
         $page['schema'] = [];
     }
     array_unshift($page['schema'], organization($s));
-    $page['html'] = nav_html() . '<main>' . $page['html'] . '</main>' . footer_html($s);
+    $page['html'] = nav_html() . '<main>' . $page['html'] . '</main>' . footer_html($s, $c);
     return $page;
 }
 

@@ -51,6 +51,7 @@ export interface GiftCatalog {
   cover?: string;
   pdf?: string;
   mailchimpTag?: string;
+  link?: string;
 }
 
 export interface GiftSet {
@@ -75,6 +76,10 @@ export interface ThemePage {
   deadline?: string;
   giftSets?: GiftSet[];
   faqs?: { question: string; answer: string }[];
+  sections?: { heading: string; text: string }[];
+  relatedProducts?: string[];
+  relatedCategories?: string[];
+  footer?: boolean;
 }
 
 export interface SiteContent {

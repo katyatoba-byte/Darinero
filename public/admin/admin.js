@@ -118,6 +118,7 @@
       { key: 'title', label: 'Заглавие', type: 'text' },
       { key: 'status', label: 'Статус', type: 'select', half: true, options: [['active', 'Активен – вижда се на сайта'], ['upcoming', 'Предстоящ – подготвен, още не се вижда'], ['archived', 'Архивиран – скрит']] },
       { key: 'occasion', label: 'Повод (тематична страница)', type: 'themePage', half: true },
+      { key: 'link', label: 'Бутонът „Вижте комплектите“ води към (ако е празно – към повода)', type: 'themePage', half: true },
       { key: 'description', label: 'Кратко описание (1–2 изречения)', type: 'textarea', rows: 2 },
       { key: 'priceRange', label: 'Ценови диапазон (напр. 3–39 € без ДДС)', type: 'text', half: true },
       { key: 'pages', label: 'Брой страници', type: 'text', half: true },
@@ -143,6 +144,10 @@
         { key: 'withLogo', label: 'С вашето лого', type: 'bool', half: true },
         { key: 'hidden', label: 'Изчерпан / скрит', type: 'bool', half: true },
         { key: 'image', label: 'Снимка', type: 'image' } ] },
+      { key: 'sections', label: 'Текстови секции (заглавие + текст, празен ред = нов абзац)', type: 'array', titleKey: 'heading', fields: [
+        { key: 'heading', label: 'Заглавие на секцията', type: 'text' }, { key: 'text', label: 'Текст', type: 'textarea', rows: 6 } ] },
+      { key: 'relatedProducts', label: 'Свързани продукти (ID на продукт, по един на ред)', type: 'list' },
+      { key: 'relatedCategories', label: 'Свързани категории (ID на категория, по една на ред)', type: 'list' },
       { key: 'faqs', label: 'Често задавани въпроси', type: 'array', titleKey: 'question', fields: [
         { key: 'question', label: 'Въпрос', type: 'text' }, { key: 'answer', label: 'Отговор', type: 'textarea' } ] },
     ]},

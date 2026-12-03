@@ -43,7 +43,7 @@ const Catalogs = () => {
           {shown.length ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {shown.map(c => (
-                <CatalogCard key={c.id} catalog={c} onDownload={download.open} themeLink={pageOf(c.occasion) ? '/' + c.occasion : undefined} />
+                <CatalogCard key={c.id} catalog={c} onDownload={download.open} themeLink={pageOf(c.link || c.occasion) ? '/' + (c.link || c.occasion) : undefined} />
               ))}
             </div>
           ) : (

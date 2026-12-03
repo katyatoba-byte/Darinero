@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { Gift, Palette, Truck, ChevronDown, Clock } from 'lucide-react';
 import { useContent } from '../content';
+import CoverImage from '../components/CoverImage';
 import { CatalogCard, CatalogDownloadModal, OfferForm, OfferModal, useCatalogDownload, useOfferModal } from '../components/LeadForms';
 
 const STEPS = [
@@ -13,16 +14,20 @@ const STEPS = [
 ];
 
 const ThemePage = ({ slug }: { slug: string }) => {
-  const { themePages, catalogs } = useContent();
+  const { themePages, catalogs, products, categories } = useContent();
   const page = themePages.find(p => p.id === slug);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const download = useCatalogDownload();
   const offer = useOfferModal();
   if (!page) return null;
 
-  const pageCatalogs = catalogs.filter(c => c.status === 'active' && c.occasion === slug);
+  const pageCatalogs = catalogs.filter(c => c.status === 'active' && (c.occasion === slug || c.link === slug));
   const sets = (page.giftSets || []).filter(s => !s.hidden && s.name);
   const faqs = (page.faqs || []).filter(f => f.question && f.answer);
+  const sections = (page.sections || []).filter(s => s.heading || s.text);
+  const relProducts = (page.relatedProducts || []).map(id => products.find(p => p.id === id.trim())).filter(Boolean) as typeof products;
+  const relCategories = (page.relatedCategories || []).map(id => categories.find(c => c.id === id.trim())).filter(Boolean) as typeof categories;
+  const paras = (t?: string) => (t || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
   const others = themePages.filter(p => p.id !== slug && !p.hidden);
   const ctx = { occasion: page.name, occasionSlug: slug };
   const firstCatalog = pageCatalogs.find(c => c.pdf);
@@ -35,7 +40,7 @@ const ThemePage = ({ slug }: { slug: string }) => {
             <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">{page.name}</span>
             <Breadcrumbs items={[{ label: page.name || page.h1 }]} />
             <h1 className="text-4xl md:text-6xl mb-8">{page.h1 || page.name}</h1>
-            {page.intro && <p className="text-xl text-charcoal font-light leading-relaxed mb-10">{page.intro}</p>}
+            {paras(page.intro).map((t, i) => <p key={i} className={`text-xl text-charcoal font-light leading-relaxed ${i === paras(page.intro).length - 1 ? 'mb-10' : 'mb-5'}`}>{t}</p>)}
             <div className="flex flex-wrap gap-4">
               {firstCatalog && <button type="button" onClick={() => download.open(firstCatalog)} className="btn-premium bg-navy text-white hover:bg-copper">Изтеглете каталога</button>}
               <button type="button" onClick={() => offer.open(ctx)} className="btn-premium border border-navy text-navy hover:bg-navy hover:text-white">Поискайте оферта</button>
@@ -80,6 +85,47 @@ const ThemePage = ({ slug }: { slug: string }) => {
               ))}
             </div>
             <p className="text-charcoal font-light mt-10">Всички предложения могат да се комбинират в собствен комплект. Вижте всички варианти в каталозите.</p>
+          </div>
+        </section>
+      )}
+
+      {sections.length > 0 && (
+        <section className="section-padding bg-offwhite">
+          <div className="max-w-3xl mx-auto space-y-14">
+            {sections.map(s => (
+              <div key={s.heading}>
+                {s.heading && <h2 className="text-3xl md:text-4xl mb-6">{s.heading}</h2>}
+                {paras(s.text).map((t, i) => <p key={i} className="text-lg text-charcoal font-light leading-relaxed mb-4">{t}</p>)}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {relProducts.length > 0 && (
+        <section className="section-padding bg-white">
+          <div className="max-w-7xl mx-auto">
+            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-4 block">Подаръчни решения</span>
+            <h2 className="text-4xl md:text-5xl mb-12">Подходящи предложения</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {relProducts.map(p => (
+                <Link key={p.id} to={'/product/' + p.id} className="group bg-offwhite flex flex-col">
+                  <div className="aspect-[4/3] overflow-hidden bg-softgray/40">
+                    <CoverImage src={p.images?.[0]} alt={p.title} className="transition-transform duration-700 group-hover:scale-105" />
+                  </div>
+                  <div className="p-6 md:p-8">
+                    <h3 className="text-2xl font-serif text-navy mb-2 group-hover:text-copper transition-colors">{p.title}</h3>
+                    {p.budget && <p className="text-charcoal font-light">Бюджет: {p.budget}</p>}
+                  </div>
+                </Link>
+              ))}
+            </div>
+            {relCategories.length > 0 && (
+              <div className="flex flex-wrap gap-x-8 gap-y-3 items-center mt-12">
+                <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold">Категории</span>
+                {relCategories.map(c => <Link key={c.id} to={'/category/' + c.id} className="text-navy hover:text-copper underline underline-offset-4">{c.title}</Link>)}
+              </div>
+            )}
           </div>
         </section>
       )}
