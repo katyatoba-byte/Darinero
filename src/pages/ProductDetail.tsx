@@ -6,11 +6,12 @@ import { Check, ChevronDown, Plus, Minus } from 'lucide-react';
 import { useContent } from '../content';
 import ProductCustomizer from '../components/ProductCustomizer';
 import QuickOrder from '../components/QuickOrder';
+import ProductFacts from '../components/ProductFacts';
 import { Item } from '../types';
 import { submitInquiry } from '../inquiry';
 
 const ProductDetail = () => {
-  const { products: PRODUCTS, categories: CATEGORIES, settings } = useContent();
+  const { products: PRODUCTS, categories: CATEGORIES, settings, caseStudies } = useContent();
   const { id } = useParams();
   const product = PRODUCTS.find(p => p.id === id);
   const category = CATEGORIES.find(c => c.id === product?.categoryId);
@@ -59,8 +60,10 @@ const ProductDetail = () => {
   });
 
   const displayProducts = PRODUCTS
-    .filter(p => p.id !== product.id && p.isReadyProposal && p.categoryId === product.categoryId)
+    .filter(p => p.id !== product.id && p.categoryId === product.categoryId)
     .slice(0, 3);
+  const pickedCases = (product.relatedCaseStudies || []).map(id => caseStudies.find(c => c.id === id.trim())).filter(Boolean) as typeof caseStudies;
+  const relatedCases = (pickedCases.length ? pickedCases : caseStudies).slice(0, 2);
 
   const handleInquiry = (config: { items: Item[], quantity: number }) => {
     setCurrentConfig(config);
@@ -104,6 +107,10 @@ const ProductDetail = () => {
                 </div>
 
                 <div className="space-y-12">
+                  <div className="space-y-2">
+                    <h3 className="text-2xl font-serif text-navy">Основна информация</h3>
+                    <ProductFacts product={product} />
+                  </div>
                   {product.technicalSpecs && (
                     <div className="space-y-6">
                       <h3 className="text-2xl font-serif text-navy">Техническа спецификация</h3>
@@ -176,7 +183,7 @@ const ProductDetail = () => {
                     { 
                       num: '04', 
                       title: 'Изработка и доставка', 
-                      desc: '7-10 работни дни за персонализирани поръчки. Без персонализация – до 3 дни.' 
+                      desc: product.leadTime ? `Срок за изработка: ${product.leadTime}. Доставка: ${product.individualDelivery ? 'до вашия офис или до всеки получател в страната' : 'до вашия офис'}.` : 'Изработваме и доставяме в срока, потвърден в офертата.' 
                     }
                   ].map((step, idx) => (
                     <div key={idx} className="relative p-8 bg-white border border-navy/5 hover:shadow-xl transition-all group">
@@ -215,24 +222,7 @@ const ProductDetail = () => {
                   {product.description}
                 </p>
                 
-                <div className="grid grid-cols-2 gap-8 pt-8 border-t border-navy/5">
-                  <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-copper">Бюджет</span>
-                    <p className="text-navy font-bold">{product.budget}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-copper">Мин. количество</span>
-                    <p className="text-navy font-bold">{product.minQuantity}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-copper">Срок за изработка</span>
-                    <p className="text-navy font-bold">{product.leadTime}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[10px] uppercase tracking-widest font-bold text-copper">Персонализация</span>
-                    <p className="text-navy font-bold">{product.personalizationType}</p>
-                  </div>
-                </div>
+                <ProductFacts product={product} />
 
                 <div className="flex flex-wrap gap-4 pt-8">
                   <button 
@@ -414,7 +404,7 @@ const ProductDetail = () => {
       {displayProducts.length > 0 && (
         <section className="section-padding bg-offwhite">
           <div className="max-w-7xl mx-auto">
-            <h2 className="text-3xl font-serif text-navy mb-12">Избери от нашите готови предложения</h2>
+            <h2 className="text-3xl font-serif text-navy mb-12">Свързани предложения</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {displayProducts.map(relatedProduct => (
                 <Link 
@@ -440,6 +430,23 @@ const ProductDetail = () => {
           </div>
         </section>
       )}
+      {relatedCases.length > 0 && (
+        <section className="section-padding bg-white border-t border-navy/5">
+          <div className="max-w-7xl mx-auto">
+            <h2 className="text-3xl font-serif text-navy mb-12">Реализирани проекти</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {relatedCases.map(cs => (
+                <Link key={cs.id} to={`/case-study/${cs.id}`} className="group bg-offwhite p-8 md:p-10 border border-navy/5 hover:shadow-xl transition-all">
+                  <h3 className="font-serif text-2xl text-navy mb-3 group-hover:text-copper transition-colors">{cs.title}</h3>
+                  {cs.shortSummary && <p className="text-charcoal font-light leading-relaxed">{cs.shortSummary}</p>}
+                  <span className="inline-block mt-6 text-copper font-bold uppercase text-xs tracking-widest">Вижте проекта →</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* FAQ Section */}
       <section className="section-padding bg-white">
         <div className="max-w-3xl mx-auto px-6">

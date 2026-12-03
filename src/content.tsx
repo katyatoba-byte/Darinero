@@ -34,6 +34,7 @@ export interface SiteSettings {
   facebook?: string;
   inquiryEmail?: string;
   generalFaqs: { question: string; answer: string }[];
+  priceVatNote?: string;
   bannerEnabled?: boolean;
   bannerText?: string;
   bannerButton?: string;

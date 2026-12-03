@@ -65,4 +65,6 @@ export interface Product {
   faqs?: { question: string; answer: string }[];
   seoTitle?: string;
   metaDescription?: string;
+  relatedCaseStudies?: string[];
+  personalizationMinQuantity?: string;
 }

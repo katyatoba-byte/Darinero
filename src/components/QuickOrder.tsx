@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Check, Info, Plus, Minus, Sparkles, Package } from 'lucide-react';
 import { Product, Item } from '../types';
+import { useContent } from '../content';
+import { priceLabel } from './ProductFacts';
 
 interface QuickOrderProps {
   product: Product;
@@ -9,6 +11,8 @@ interface QuickOrderProps {
 }
 
 const QuickOrder: React.FC<QuickOrderProps> = ({ product, onInquiry }) => {
+  const { settings } = useContent();
+  const persMin = parseInt(product.personalizationMinQuantity || '') || 0;
   const [withPersonalization, setWithPersonalization] = useState(true);
   const minQty = parseInt(product.minQuantity) || 1;
   const [quantity, setQuantity] = useState(Math.max(minQty, product.id === 'ready-anniversary' ? 1 : 50));
@@ -122,9 +126,9 @@ const QuickOrder: React.FC<QuickOrderProps> = ({ product, onInquiry }) => {
                   <Sparkles size={14} /> С персонализация
                 </button>
               </div>
-              {quantity < 20 && !canPersonalizeAnyQuantity && (
+              {persMin > 0 && quantity < persMin && !canPersonalizeAnyQuantity && (
                 <p className="text-[10px] text-copper italic font-medium">
-                  * Важно: Персонализацията (лого, картички, брандиране) се предлага при поръчка на 20 или повече броя.
+                  * Важно: Персонализацията (лого, картички, брандиране) се предлага при поръчка на {persMin} или повече броя.
                 </p>
               )}
               {canPersonalizeAnyQuantity && (
@@ -163,7 +167,7 @@ const QuickOrder: React.FC<QuickOrderProps> = ({ product, onInquiry }) => {
           <div className="mt-12 space-y-4">
             <div className="flex justify-between items-end mb-4">
               <span className="text-xs uppercase tracking-widest font-bold text-navy/40">Бюджет на кутия</span>
-              <span className="text-3xl font-serif text-navy">{product.budget}</span>
+              <span className="text-3xl font-serif text-navy">{priceLabel(product.budget, settings.priceVatNote)}</span>
             </div>
             <button 
               onClick={handleOrder}

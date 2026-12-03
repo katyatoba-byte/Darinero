@@ -182,9 +182,11 @@ function render_route(string $path, array $c): array {
             $page['description'] = ($p['metaDescription'] ?? '') !== '' ? trim_text((string) $p['metaDescription']) : trim_text(($p['positioning'] ?? '') . '. ' . ($p['description'] ?? ''));
             $page['image'] = abs_url($p['images'][0] ?? '');
             $facts = [
-                'Бюджет' => $p['budget'] ?? '', 'Минимално количество' => $p['minQuantity'] ?? '', 'Срок за изработка' => $p['leadTime'] ?? '',
-                'Повод' => $p['occasionType'] ?? '', 'Подходящо за' => $p['suitableFor'] ?? '', 'Персонализация' => $p['personalizationType'] ?? '',
-                'Стил на кутията' => $p['boxStyle'] ?? '', 'Индивидуална доставка' => !empty($p['individualDelivery']) ? 'Да' : '',
+                'Цена на брой' => trim(($p['budget'] ?? '') . ((($p['budget'] ?? '') !== '' && ($s['priceVatNote'] ?? '') !== '') ? ' ' . $s['priceVatNote'] : '')),
+                'Минимално количество' => $p['minQuantity'] ?? '', 'Срок за изработка' => $p['leadTime'] ?? '',
+                'Персонализация' => $p['personalizationType'] ?? '',
+                'Доставка' => !empty($p['individualDelivery']) ? 'До вашия офис или до всеки получател в страната' : 'До вашия офис',
+                'Опаковка' => $p['boxStyle'] ?? '', 'Повод' => $p['occasionType'] ?? '', 'Подходящо за' => $p['suitableFor'] ?? '',
             ];
             $h = '<h1>' . e($p['title']) . '</h1>';
             if (!empty($p['positioning'])) $h .= '<p><strong>' . e($p['positioning']) . '</strong></p>';
@@ -217,7 +219,20 @@ function render_route(string $path, array $c): array {
                 $h .= '<h2>Често задавани въпроси</h2>';
                 foreach ($faqs as $f) $h .= '<h3>' . e($f['question'] ?? '') . '</h3><p>' . e($f['answer'] ?? '') . '</p>';
             }
-            $h .= '<p><a href="/contact">Изпратете запитване</a></p>';
+            $relp = array_slice(array_values(array_filter($c['products'] ?? [], fn($x) => ($x['id'] ?? '') !== $id && ($x['categoryId'] ?? '') === ($p['categoryId'] ?? ''))), 0, 3);
+            if ($relp) {
+                $h .= '<h2>Свързани предложения</h2><ul>';
+                foreach ($relp as $rp) $h .= '<li><a href="/product/' . e($rp['id']) . '">' . e($rp['title'] ?? '') . '</a>' . (!empty($rp['budget']) ? ' – ' . e($rp['budget']) : '') . '</li>';
+                $h .= '</ul>';
+            }
+            $picked = array_values(array_filter(array_map(fn($cid) => by_id($c['caseStudies'] ?? [], trim((string) $cid)), $p['relatedCaseStudies'] ?? [])));
+            $cases = array_slice($picked ?: ($c['caseStudies'] ?? []), 0, 2);
+            if ($cases) {
+                $h .= '<h2>Реализирани проекти</h2><ul>';
+                foreach ($cases as $cs) $h .= '<li><a href="/case-study/' . e($cs['id']) . '">' . e($cs['title'] ?? '') . '</a> – ' . e($cs['shortSummary'] ?? '') . '</li>';
+                $h .= '</ul>';
+            }
+            $h .= '<p><a href="/contact">Поискайте оферта за този подарък</a></p>';
             $page['html'] = $h;
             $trail = [$home, ['Каталог', '/categories']];
             if ($cat) $trail[] = [$cat['title'], '/category/' . $cat['id']];

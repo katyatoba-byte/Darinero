@@ -76,6 +76,8 @@
       { key: 'brandingDescription', label: 'Текст за брандиране', type: 'textarea' },
       { key: 'technicalSpecs', label: 'Технически характеристики', type: 'array', titleKey: 'label', fields: [
         { key: 'label', label: 'Характеристика', type: 'text', half: true }, { key: 'value', label: 'Стойност', type: 'text', half: true } ] },
+      { key: 'personalizationMinQuantity', label: 'Минимум за персонализация (ако е различен от минималното количество; само число)', type: 'text', half: true },
+      { key: 'relatedCaseStudies', label: 'Свързани case studies (ID, по едно на ред; празно = последните 2)', type: 'list' },
       { key: 'faqs', label: 'Въпроси за този продукт', type: 'array', titleKey: 'question', fields: [
         { key: 'question', label: 'Въпрос', type: 'text' }, { key: 'answer', label: 'Отговор', type: 'textarea' } ] },
     ]},
@@ -169,6 +171,7 @@
     { key: 'inquiryEmail', label: 'Имейл, на който пристигат запитванията', type: 'text' },
     { key: 'siteTitle', label: 'Заглавие на сайта (Google и браузър)', type: 'text' },
     { key: 'siteDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 3 },
+    { key: 'priceVatNote', label: 'Надпис след цените на продуктите (напр. „без ДДС“; празно = без надпис)', type: 'text' },
     { key: 'instagram', label: 'Instagram линк (празно = скрит)', type: 'text' },
     { key: 'facebook', label: 'Facebook линк (празно = скрит)', type: 'text' },
     { key: 'linkedin', label: 'LinkedIn линк (празно = скрит)', type: 'text' },
