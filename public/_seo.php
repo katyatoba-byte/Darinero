@@ -145,12 +145,23 @@ function render_route(string $path, array $c): array {
         'type' => 'website',
         'html' => '',
         'schema' => [],
+        'hero' => '',
     ];
     $suffix = ' | DARINERO';
 
     switch ($section) {
         case '':
-            $h = '<h1>Корпоративни подаръци с индивидуален дизайн и персонализация</h1><p>' . e($s['siteDescription'] ?? '') . '</p>';
+            // The hero (with the H1 and the LCP image) is rendered by the server in the same markup as src/components/Hero.tsx,
+            // so it paints before the JavaScript has loaded. Keep the two in step.
+            $page['hero'] = '<section class="relative h-[85vh] w-full flex items-center overflow-hidden bg-navy"><div class="absolute inset-0 z-0">'
+                . '<img src="/images/hero-darinero-1600.webp" srcset="/images/hero-darinero-640.webp 640w, /images/hero-darinero-1024.webp 1024w, /images/hero-darinero-1600.webp 1600w" sizes="100vw" width="1600" height="1067" fetchpriority="high" alt="Премиум корпоративен подарък в тъмна опаковка" class="w-full h-full object-cover object-[70%_center] opacity-60">'
+                . '<div class="absolute inset-0 bg-gradient-to-r from-navy via-navy/40 to-transparent"></div></div>'
+                . '<div class="relative z-10 w-full pt-[60px] md:pt-[70px]"><div class="max-w-[1440px] mx-auto px-6 md:pl-20 lg:pl-32"><div class="max-w-[750px]">'
+                . '<h1 class="font-serif text-3xl md:text-[42px] lg:text-[52px] leading-[1.15] font-medium text-white mb-8">Корпоративни подаръци с индивидуален дизайн и персонализация</h1>'
+                . '<p class="font-sans text-base md:text-[18px] leading-[1.5] text-white/80 mb-8 font-light max-w-[600px]">Поемаме целия процес – от концепцията и подбора на продукти, през дизайна и персонализацията, до доставката.</p>'
+                . '<div><a href="/categories" class="inline-block bg-copper text-white font-semibold py-[16px] px-[40px] rounded-[8px] text-base md:text-lg uppercase tracking-widest">Вижте коледните предложения</a></div>'
+                . '</div></div></div></section>';
+            $h = '<p>' . e($s['siteDescription'] ?? '') . '</p>';
             $h .= '<h2>Коледни корпоративни подаръци 2026</h2><p>Коледни подаръци за служители и клиенти с вашето лого – от концепция до доставка. <a href="/koledni-podaraci">Вижте коледните предложения</a>.</p>';
             $h .= '<p>Поемаме целия процес – от концепцията и подбора на продукти, през дизайна и персонализацията, до доставката.</p>';
             if (!empty($c['processSteps'])) {

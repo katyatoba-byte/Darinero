@@ -1,20 +1,30 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
-import Services from './pages/Services';
-import CaseStudies from './pages/CaseStudies';
-import CaseStudyDetail from './pages/CaseStudyDetail';
-import Concepts from './pages/Concepts';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import Categories from './pages/Categories';
-import CategoryDetail from './pages/CategoryDetail';
-import ProductDetail from './pages/ProductDetail';
-import Catalogs from './pages/Catalogs';
-import ThemePage from './pages/ThemePage';
-import Privacy from './pages/Privacy';
+import { ssrMain, ssrPath } from './ssr';
+// Every page except the home page is loaded on demand, so the first visit downloads less JavaScript.
+const Services = lazy(() => import('./pages/Services'));
+const CaseStudies = lazy(() => import('./pages/CaseStudies'));
+const CaseStudyDetail = lazy(() => import('./pages/CaseStudyDetail'));
+const Concepts = lazy(() => import('./pages/Concepts'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Categories = lazy(() => import('./pages/Categories'));
+const CategoryDetail = lazy(() => import('./pages/CategoryDetail'));
+const ProductDetail = lazy(() => import('./pages/ProductDetail'));
+const Catalogs = lazy(() => import('./pages/Catalogs'));
+const ThemePage = lazy(() => import('./pages/ThemePage'));
+const Privacy = lazy(() => import('./pages/Privacy'));
+
+// While a page's code loads: on the first visit keep the server-rendered text, later show an empty area.
+const PageFallback = () => {
+  const { pathname } = useLocation();
+  return pathname === ssrPath && ssrMain
+    ? <div className="ssr" dangerouslySetInnerHTML={{ __html: ssrMain }} />
+    : <div className="min-h-screen" />;
+};
 import { captureUtm } from './leads';
 import { useContent } from './content';
 
@@ -76,6 +86,7 @@ export default function App() {
       <div className="min-h-screen flex flex-col">
         <Navbar />
         <div className="flex-grow">
+          <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/services" element={<Services />} />
@@ -93,6 +104,7 @@ export default function App() {
               <Route key={t.id} path={'/' + t.id} element={<ThemePage slug={t.id} />} />
             ))}
           </Routes>
+          </Suspense>
         </div>
         <Footer />
       </div>

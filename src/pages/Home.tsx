@@ -37,11 +37,16 @@ const Home = () => {
             </div>
             <div className="relative">
               <div className="aspect-[4/5] overflow-hidden rounded-sm shadow-2xl border border-softgray">
-                <img 
-                  src="https://images.unsplash.com/photo-1513201099705-a9746e1e201f?auto=format&fit=crop&q=80&w=1000" 
-                  alt="Corporate Chaos vs Order" 
+                <img
+                  src="/images/podaraci-kutii-800.webp"
+                  srcSet="/images/podaraci-kutii-480.webp 480w, /images/podaraci-kutii-800.webp 800w"
+                  sizes="(min-width: 1024px) 40vw, 90vw"
+                  width={800}
+                  height={1000}
+                  loading="lazy"
+                  decoding="async"
+                  alt="Подредени корпоративни подаръчни кутии"
                   className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
                 />
               </div>
               <div className="absolute -bottom-12 -left-12 bg-navy p-12 text-white max-w-sm hidden md:block shadow-xl">

@@ -37,11 +37,14 @@ const About = () => {
             </motion.div>
             <div className="relative">
               <div className="aspect-[4/5] overflow-hidden rounded-sm shadow-2xl">
-                <img 
-                  src="https://images.unsplash.com/photo-1512909006721-3d6018887383?auto=format&fit=crop&q=80&w=1000" 
-                  alt="Studio Workspace" 
+                <img
+                  src="/images/hero-darinero-1024.webp"
+                  width={1024}
+                  height={683}
+                  loading="lazy"
+                  decoding="async"
+                  alt="Корпоративен подарък на DARINERO"
                   className="w-full h-full object-cover"
-                  referrerPolicy="no-referrer"
                 />
               </div>
               <div className="absolute -bottom-12 -right-12 bg-copper p-12 text-white max-w-sm hidden md:block">

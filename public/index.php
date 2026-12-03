@@ -48,6 +48,13 @@ $html = preg_replace('#<title>.*?</title>#s', '', $template);
 $html = preg_replace('#<meta (name="description"|property="og:[a-z_]+"|name="twitter:[a-z]+")[^>]*>\s*#', '', $html);
 $html = preg_replace('#<link rel="canonical"[^>]*>\s*#', '', $html);
 $html = str_replace('</head>', $head . '</head>', $html);
-$html = str_replace('<div id="root"></div>', '<div id="root"><div class="ssr">' . $page['html'] . '</div></div>', $html);
+// Inline the small @font-face file so it does not block rendering as a separate request.
+$fontsCss = @file_get_contents(__DIR__ . '/fonts/fonts.css');
+if ($fontsCss !== false) $html = str_replace('<link rel="stylesheet" href="/fonts/fonts.css" />', '<style>' . $fontsCss . '</style>', $html);
+// Home page: start downloading the hero image (the LCP element) before the JavaScript runs.
+if ($path === '/') {
+    $html = preg_replace('#<head>#', '<head><link rel="preload" as="image" href="/images/hero-darinero-1600.webp" imagesrcset="/images/hero-darinero-640.webp 640w, /images/hero-darinero-1024.webp 1024w, /images/hero-darinero-1600.webp 1600w" imagesizes="100vw" fetchpriority="high">', $html, 1);
+}
+$html = str_replace('<div id="root"></div>', '<div id="root">' . ($page['hero'] ?? '') . '<div class="ssr">' . $page['html'] . '</div></div>', $html);
 
 echo $html;

@@ -6,11 +6,15 @@ const Hero = () => {
     <section className="relative h-[85vh] w-full flex items-center overflow-hidden bg-navy">
       {/* Background Image with Overlay */}
       <div className="absolute inset-0 z-0">
-        <img 
-          src="https://images.unsplash.com/photo-1512909006721-3d6018887383?auto=format&fit=crop&q=80&w=2000" 
-          alt="Premium corporate gift on dark background" 
+        <img
+          src="/images/hero-darinero-1600.webp"
+          srcSet="/images/hero-darinero-640.webp 640w, /images/hero-darinero-1024.webp 1024w, /images/hero-darinero-1600.webp 1600w"
+          sizes="100vw"
+          width={1600}
+          height={1067}
+          fetchPriority="high"
+          alt="Премиум корпоративен подарък в тъмна опаковка"
           className="w-full h-full object-cover object-[70%_center] opacity-60"
-          referrerPolicy="no-referrer"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/40 to-transparent"></div>
       </div>
