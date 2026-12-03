@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Allow: /api/img.php
+Allow: /api/file.php
 Disallow: /admin/
 Disallow: /api/
 

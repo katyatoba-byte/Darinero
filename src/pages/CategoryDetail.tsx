@@ -1,5 +1,6 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
+import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
 import { useContent } from '../content';
 
@@ -22,13 +23,16 @@ const CategoryDetail = () => {
             animate={{ opacity: 1, y: 0 }}
             className="max-w-3xl mb-24"
           >
-            <Link to="/categories" className="text-copper uppercase tracking-widest text-xs font-bold mb-6 block hover:gap-2 transition-all">
-              ← Назад към категориите
-            </Link>
+            <Breadcrumbs items={[{ label: 'Каталог', to: '/categories' }, { label: category.title }]} />
             <h1 className="text-5xl md:text-7xl mb-8">{category.title}</h1>
             <p className="text-xl text-charcoal font-light leading-relaxed">
               {category.description}
             </p>
+            {(category as any).longDescription && (
+              <div className="mt-8 space-y-4 text-lg text-charcoal font-light leading-relaxed max-w-3xl">
+                {String((category as any).longDescription).split(/\n\s*\n/).map((t: string, i: number) => <p key={i}>{t.trim()}</p>)}
+              </div>
+            )}
           </motion.div>
 
           {category.id === 'christmas-employees' && (

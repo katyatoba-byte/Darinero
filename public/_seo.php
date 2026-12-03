@@ -10,8 +10,18 @@ const SITE_URL = 'https://darinero.com';
 
 function e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
+function budget_offers(string $b, string $url): ?array {
+    if (!preg_match_all('/\d+(?:[.,]\d+)?/', $b, $m)) return null;
+    $n = array_map(fn($x) => (float) str_replace(',', '.', $x), $m[0]);
+    $base = ['priceCurrency' => 'EUR', 'url' => $url, 'availability' => 'https://schema.org/InStock'];
+    if (count($n) > 1) return ['@type' => 'AggregateOffer', 'lowPrice' => min($n), 'highPrice' => max($n), 'offerCount' => 1] + $base;
+    if (strpos($b, '+') !== false) return ['@type' => 'AggregateOffer', 'lowPrice' => $n[0], 'offerCount' => 1] + $base;
+    return ['@type' => 'Offer', 'price' => $n[0]] + $base;
+}
+
 function abs_url(string $u): string {
     if ($u === '') return '';
+    if (strpos($u, 'picsum.photos') !== false) return 'https://darinero.com/images/koncepcia-vip-shokoladova-kutia.jpg';
     if (preg_match('#^https?://#', $u)) return $u;
     return SITE_URL . '/' . ltrim($u, '/');
 }
@@ -119,7 +129,8 @@ function render_route(string $path, array $c): array {
 
     switch ($section) {
         case '':
-            $h = '<h1>' . e($s['siteTitle'] ?? 'DARINERO') . '</h1><p>' . e($s['siteDescription'] ?? '') . '</p>';
+            $h = '<h1>Корпоративни подаръци с лого – подаръчни кутии за служители, клиенти и партньори</h1><p>' . e($s['siteDescription'] ?? '') . '</p>';
+            $h .= '<h2>Коледни корпоративни подаръци 2026</h2><p>Коледни подаръци за служители и клиенти с вашето лого – от концепция до доставка. <a href="/koledni-podaraci">Вижте коледните предложения</a>.</p>';
             $h .= '<p>Поемаме целия процес – от концепцията и подбора на продукти, през дизайна и персонализацията, до доставката.</p>';
             if (!empty($c['processSteps'])) {
                 $h .= '<h2>Как работим</h2><ol>';
@@ -151,7 +162,9 @@ function render_route(string $path, array $c): array {
             $page['title'] = $cat['title'] . $suffix;
             $page['description'] = trim_text($cat['description'] ?? '') ?: $page['description'];
             $page['image'] = abs_url($cat['image'] ?? '');
-            $h = '<h1>' . e($cat['title']) . '</h1><p>' . e($cat['description'] ?? '') . '</p><ul>';
+            $h = '<h1>' . e($cat['title']) . '</h1><p>' . e($cat['description'] ?? '') . '</p>';
+            foreach (preg_split('/\n\s*\n/u', trim((string) ($cat['longDescription'] ?? ''))) as $para) if (trim($para) !== '') $h .= '<p>' . e(trim($para)) . '</p>';
+            $h .= '<ul>';
             foreach ($products as $p) $h .= '<li><h2><a href="/product/' . e($p['id']) . '">' . e($p['title']) . '</a></h2><p>' . e($p['positioning'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
             $page['schema'][] = breadcrumbs([$home, ['Каталог', '/categories'], [$cat['title'], '/category/' . $id]]);
@@ -202,7 +215,8 @@ function render_route(string $path, array $c): array {
                 '@type' => 'Product', 'name' => $p['title'], 'description' => trim_text((string) ($p['description'] ?? ''), 500),
                 'image' => array_values(array_filter(array_map('abs_url', $p['images'] ?? []))),
                 'brand' => ['@type' => 'Brand', 'name' => 'DARINERO'], 'category' => $cat['title'] ?? null,
-                'url' => SITE_URL . '/product/' . $id,
+                'offers' => budget_offers((string) ($p['budget'] ?? ''), SITE_URL . '/product/' . $id),
+            'url' => SITE_URL . '/product/' . $id,
             ]);
             if ($fq = faq_schema($faqs)) $page['schema'][] = $fq;
             break;

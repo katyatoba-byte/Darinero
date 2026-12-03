@@ -1,5 +1,6 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
+import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
 
 import { useContent } from '../content';
@@ -71,12 +72,7 @@ export default function CaseStudyDetail() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-16"
         >
-          <Link
-            to="/case-studies"
-            className="text-xs uppercase tracking-widest font-bold text-copper hover:text-navy transition-colors"
-          >
-            ← Обратно към всички Case Studies
-          </Link>
+          <Breadcrumbs className="!mb-0" items={[{ label: 'Case Studies', to: '/case-studies' }, { label: cs.title }]} />
           <h1 className="text-5xl md:text-7xl mt-8 mb-4">{cs.title}</h1>
           {cs.subtitle && <p className="text-xl text-copper font-serif italic mb-12">{cs.subtitle}</p>}
           {facts.length > 0 && (

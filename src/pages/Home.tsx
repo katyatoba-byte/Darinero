@@ -271,12 +271,12 @@ const Home = () => {
                   <span className="text-2xl font-bold italic opacity-20 text-navy">IT CORP</span>
                 </div>
                 <div className="aspect-[3/4] overflow-hidden border border-softgray shadow-sm">
-                  <img src="https://picsum.photos/seed/box1/600/800" alt="Box detail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  <img src="/images/koncepcia-vip-shokoladova-kutia.jpg" alt="Box detail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                 </div>
               </div>
               <div className="space-y-4 pt-12">
                 <div className="aspect-[3/4] overflow-hidden border border-softgray shadow-sm">
-                  <img src="https://picsum.photos/seed/box2/600/800" alt="Box detail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  <img src="/images/koledni-podaraci-kutia-chai-svesht.jpg" alt="Box detail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
                 </div>
                 <div className="aspect-square bg-white border border-softgray flex items-center justify-center p-12 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all shadow-sm">
                   <span className="text-2xl font-bold italic opacity-20 text-navy">GLOBAL BANK</span>

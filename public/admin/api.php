@@ -13,6 +13,9 @@ if (!check_csrf($_SERVER['HTTP_X_CSRF'] ?? '')) {
 
 ensure_data_dirs();
 $action = $_GET['action'] ?? '';
+if (!user_can_site() && !in_array($action, ['password', 'inquiry-handled'], true)) {
+    json_response(['ok' => false, 'error' => 'Нямате достъп до съдържанието на сайта.'], 403);
+}
 
 switch ($action) {
     case 'load':
@@ -171,14 +174,20 @@ switch ($action) {
 
     case 'password':
         $input = json_decode(file_get_contents('php://input') ?: '', true);
-        $cfg = admin_config();
-        if (!$cfg || !password_verify((string) ($input['current'] ?? ''), $cfg['hash'])) {
+        $me = current_user();
+        $all = users_all();
+        $idx = null;
+        foreach ($all as $i => $u) if (($u['id'] ?? '') === $me['id']) $idx = $i;
+        if ($idx === null || !password_verify((string) ($input['current'] ?? ''), $all[$idx]['hash'])) {
             json_response(['ok' => false, 'error' => 'Текущата парола е грешна.'], 400);
         }
         $new = (string) ($input['new'] ?? '');
         if ($err = valid_new_password($new)) json_response(['ok' => false, 'error' => $err], 400);
-        write_json_file(ADMIN_FILE, ['hash' => password_hash($new, PASSWORD_DEFAULT), 'updated' => date('c')]);
+        $all[$idx]['hash'] = password_hash($new, PASSWORD_DEFAULT);
+        users_save($all);
+        if ($me['id'] === 'katya') write_json_file(ADMIN_FILE, ['hash' => $all[$idx]['hash'], 'updated' => date('c')]);
         json_response(['ok' => true]);
+
 
     default:
         json_response(['ok' => false, 'error' => 'Unknown action'], 400);

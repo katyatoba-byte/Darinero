@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
+import Breadcrumbs from '../components/Breadcrumbs';
 import { Gift, Palette, Truck, ChevronDown, Clock } from 'lucide-react';
 import { useContent } from '../content';
 import { CatalogCard, CatalogDownloadModal, OfferForm, OfferModal, useCatalogDownload, useOfferModal } from '../components/LeadForms';
@@ -32,6 +33,7 @@ const ThemePage = ({ slug }: { slug: string }) => {
         <div className="max-w-7xl mx-auto">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl">
             <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">{page.name}</span>
+            <Breadcrumbs items={[{ label: page.name || page.h1 }]} />
             <h1 className="text-4xl md:text-6xl mb-8">{page.h1 || page.name}</h1>
             {page.intro && <p className="text-xl text-charcoal font-light leading-relaxed mb-10">{page.intro}</p>}
             <div className="flex flex-wrap gap-4">

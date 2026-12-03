@@ -2,6 +2,14 @@ DirectoryIndex index.php index.html
 RewriteEngine On
 RewriteBase /
 
+# One canonical host: www -> darinero.com (301)
+RewriteCond %{HTTP_HOST} ^www\.darinero\.com$ [NC]
+RewriteRule ^(.*)$ https://darinero.com/$1 [R=301,L]
+
+# Force HTTPS (301)
+RewriteCond %{HTTPS} off
+RewriteRule ^(.*)$ https://darinero.com/$1 [R=301,L]
+
 # SEO helpers
 RewriteRule ^sitemap\.xml$ seo.php?type=sitemap [L,QSA]
 RewriteRule ^llms\.txt$ seo.php?type=llms [L,QSA]

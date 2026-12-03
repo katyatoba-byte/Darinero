@@ -38,7 +38,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
     } elseif ($do === 'login' && !$setupMode) {
-        if (password_verify((string) ($_POST['password'] ?? ''), $cfg['hash'])) {
+        $uid = strtolower(trim((string) ($_POST['user'] ?? ''))) ?: 'katya';
+$u = user_find($uid);
+if ($u && password_verify((string) ($_POST['password'] ?? ''), $u['hash'])) {
+$_SESSION['user'] = $u['id'];
             clear_failed_logins();
             session_regenerate_id(true);
             $_SESSION['admin'] = true;
@@ -54,15 +57,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $csrf = csrf_token();
 $logged = is_logged_in();
+if ($logged && !user_can_site()) { header('Location: /admin/crm.php'); exit; }
 $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 ?><!doctype html>
 <html lang="bg">
-<head>
-<meta charset="utf-8">
+<head><meta charset="utf-8">
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Админ панел | DARINERO</title>
-<link rel="stylesheet" href="/admin/admin.css">
+<link rel="stylesheet" href="/admin/admin.css?v=2">
 </head>
 <body>
 <?php if (!$logged): ?>
@@ -80,7 +84,8 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
         <button class="primary">Активирай</button>
       <?php else: ?>
         <input type="hidden" name="do" value="login">
-        <label>Парола<input type="password" name="password" required autofocus autocomplete="current-password"></label>
+        <?php $ul = users_all(); if (count($ul) > 1): ?><label>Потребител<select name="user"><?php foreach ($ul as $uu): ?><option value="<?= $h($uu['id']) ?>"><?= $h($uu['name']) ?></option><?php endforeach; ?></select></label><?php endif; ?>
+<label>Парола<input type="password" name="password" required autofocus autocomplete="current-password"></label>
         <button class="primary">Вход</button>
       <?php endif; ?>
     </form>
@@ -88,6 +93,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 <?php else: ?>
   <header class="top">
     <a class="brand" href="/" target="_blank" rel="noopener">DARINERO<span>.</span> <small>админ</small></a>
+<a class="crm-link" href="/admin/crm.php">Клиенти и поръчки →</a>
     <nav id="tabs"></nav>
     <div class="top-actions">
       <span id="status" class="muted"></span>
@@ -101,7 +107,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   </header>
   <main id="app" class="app"><p class="muted">Зареждане…</p></main>
   <script>window.CSRF = <?= json_encode($csrf) ?>;</script>
-  <script src="/admin/admin.js?v=2"></script>
+  <script src="/admin/admin.js?v=3"></script>
 <?php endif; ?>
 </body>
 </html>

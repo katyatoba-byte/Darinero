@@ -27,6 +27,7 @@ header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: no-cache, must-revalidate');
 
 $image = $page['image'] ?: '';
+if ($image === '' || strpos($image, 'picsum.photos') !== false) $image = 'https://darinero.com/images/koncepcia-vip-shokoladova-kutia.jpg';
 $head = '<title>' . e($page['title']) . '</title>'
     . '<meta name="description" content="' . e($page['description']) . '">'
     . ($page['status'] === 404 ? '<meta name="robots" content="noindex">' : '<link rel="canonical" href="' . e($page['canonical']) . '">')

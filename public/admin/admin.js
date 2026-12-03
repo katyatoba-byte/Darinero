@@ -13,7 +13,7 @@
       else if (k === 'html') node.innerHTML = v;
       else node.setAttribute(k, v === true ? '' : v);
     }
-    for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) node.append(c.nodeType ? c : document.createTextNode(String(c)));
+    for (const c of children.flat(Infinity)) if (c !== null && c !== undefined && c !== false) node.append(c.nodeType ? c : document.createTextNode(String(c)));
     return node;
   };
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -45,6 +45,7 @@
       { key: 'id', label: 'ID (част от адреса /category/…)', type: 'id', from: 'title' },
       { key: 'title', label: 'Заглавие', type: 'text' },
       { key: 'description', label: 'Описание', type: 'textarea' },
+      { key: 'longDescription', label: 'Подробен текст за страницата (празен ред = нов абзац)', type: 'textarea' },
       { key: 'image', label: 'Снимка', type: 'image' },
     ]},
     products: { label: 'Продукти', titleKey: 'title', groupBy: 'categoryId', fields: [

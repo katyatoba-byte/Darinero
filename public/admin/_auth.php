@@ -76,3 +76,52 @@ function valid_new_password(string $p): ?string {
     if (mb_strlen($p) < 10) return 'Паролата трябва да е поне 10 символа.';
     return null;
 }
+
+
+// ---------- потребители (Катя, Милица …) ----------
+define('USERS_FILE', DATA_DIR . '/users.json');
+
+function users_all(): array {
+    $u = read_json_file(USERS_FILE, null);
+    if (is_array($u) && $u) return array_values($u);
+    $cfg = admin_config();
+    return $cfg ? [['id' => 'katya', 'name' => 'Катя', 'role' => 'admin', 'hash' => $cfg['hash']]] : [];
+}
+
+function users_save(array $users): bool {
+    ensure_data_dirs();
+    return (bool) write_json_file(USERS_FILE, array_values($users));
+}
+
+function user_find(string $id): ?array {
+    foreach (users_all() as $u) if (($u['id'] ?? '') === $id) return $u;
+    return null;
+}
+
+const CRM_SECTIONS = ['dashboard', 'deals', 'orders', 'purchases', 'invoices', 'documents', 'clients'];
+
+// Права: администраторите и потребителите без записани права имат пълен достъп.
+function user_perms(array $u): array {
+    if (($u['role'] ?? '') === 'admin' || !isset($u['perms']) || !is_array($u['perms'])) {
+        return ['sections' => array_fill_keys(CRM_SECTIONS, 'edit'), 'finance' => true, 'delete' => true, 'ownOnly' => false, 'site' => true];
+    }
+    $p = $u['perms'];
+    $s = [];
+    foreach (CRM_SECTIONS as $k) { $v = $p['sections'][$k] ?? 'none'; $s[$k] = in_array($v, ['none', 'view', 'edit'], true) ? $v : 'none'; }
+    $fin = !empty($p['finance']);
+    if (!$fin) $s['invoices'] = 'none';
+    if ($s['dashboard'] === 'edit') $s['dashboard'] = 'view';
+    return ['sections' => $s, 'finance' => $fin, 'delete' => !empty($p['delete']), 'ownOnly' => !empty($p['ownOnly']), 'site' => !empty($p['site'])];
+}
+
+function user_can_site(): bool {
+    $u = user_find((string) ($_SESSION['user'] ?? 'katya'));
+    return $u ? user_perms($u)['site'] : true;
+}
+
+function current_user(): array {
+    $id = (string) ($_SESSION['user'] ?? 'katya');
+    $u = user_find($id);
+    return $u ? ['id' => $u['id'], 'name' => $u['name'], 'role' => $u['role'] ?? 'user', 'perms' => user_perms($u)]
+        : ['id' => $id, 'name' => $id, 'role' => 'user', 'perms' => user_perms(['role' => 'user', 'perms' => []])];
+}
