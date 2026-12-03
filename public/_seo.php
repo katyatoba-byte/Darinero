@@ -10,13 +10,27 @@ const SITE_URL = 'https://darinero.com';
 
 function e($s): string { return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 
-function budget_offers(string $b, string $url): ?array {
+// VAT status from the site-wide price note: false = "без ДДС", true = "с ДДС", null = not stated.
+function vat_included(string $note): ?bool {
+    $n = mb_strtolower($note);
+    if (str_contains($n, 'без ддс')) return false;
+    if (str_contains($n, 'с ддс') || str_contains($n, 'вкл')) return true;
+    return null;
+}
+
+function budget_offers(string $b, string $url, ?bool $vat = null): ?array {
     if (!preg_match_all('/\d+(?:[.,]\d+)?/', $b, $m)) return null;
     $n = array_map(fn($x) => (float) str_replace(',', '.', $x), $m[0]);
     $base = ['priceCurrency' => 'EUR', 'url' => $url, 'availability' => 'https://schema.org/InStock'];
+    if ($vat !== null) $base['priceSpecification'] = ['@type' => 'PriceSpecification', 'priceCurrency' => 'EUR', 'valueAddedTaxIncluded' => $vat];
     if (count($n) > 1) return ['@type' => 'AggregateOffer', 'lowPrice' => min($n), 'highPrice' => max($n), 'offerCount' => 1] + $base;
-    if (strpos($b, '+') !== false) return ['@type' => 'AggregateOffer', 'lowPrice' => $n[0], 'offerCount' => 1] + $base;
+    // "от 25 €" or "125+ €" is a starting price, not an exact one.
+    if (strpos($b, '+') !== false || preg_match('/(^|\s)от\s/u', mb_strtolower($b))) return ['@type' => 'AggregateOffer', 'lowPrice' => $n[0], 'offerCount' => 1] + $base;
     return ['@type' => 'Offer', 'price' => $n[0]] + $base;
+}
+
+function item_list(string $name, array $items): array {
+    return ['@type' => 'ItemList', 'name' => $name, 'itemListElement' => array_map(fn($it, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE_URL . $it[1], 'name' => $it[0]], $items, array_keys($items))];
 }
 
 function abs_url(string $u): string {
@@ -68,7 +82,11 @@ function organization(array $s): array {
         'description' => $s['siteDescription'] ?? '',
         'email' => $s['email'] ?? '',
         'telephone' => preg_replace('/\s+/', '', $s['phone'] ?? ''),
+        'alternateName' => 'Даринеро',
+        'logo' => ['@type' => 'ImageObject', 'url' => SITE_URL . '/images/darinero-logo.png', 'width' => 512, 'height' => 512],
+        'image' => SITE_URL . '/images/darinero-logo.png',
         'address' => ['@type' => 'PostalAddress', 'streetAddress' => 'ул. Котовск 12', 'addressLocality' => 'Русе', 'addressCountry' => 'BG'],
+        'contactPoint' => array_filter(['@type' => 'ContactPoint', 'contactType' => 'sales', 'telephone' => preg_replace('/\s+/', '', $s['phone'] ?? ''), 'email' => $s['email'] ?? '', 'areaServed' => 'BG', 'availableLanguage' => 'bg']),
         'areaServed' => ['@type' => 'Country', 'name' => 'България'],
         'knowsAbout' => ['Корпоративни подаръци', 'Подаръчни кутии за служители', 'Коледни подаръци за фирми', 'Welcome kit за нови служители', 'Персонализация с лого'],
         'sameAs' => array_values(array_filter([$s['instagram'] ?? '', $s['facebook'] ?? '', $s['linkedin'] ?? ''])),
@@ -156,6 +174,7 @@ function render_route(string $path, array $c): array {
             foreach ($c['categories'] ?? [] as $cat) $h .= '<li><h2><a href="/category/' . e($cat['id']) . '">' . e($cat['title']) . '</a></h2><p>' . e($cat['description'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
             $page['schema'][] = breadcrumbs([$home, ['Каталог', '/categories']]);
+            $page['schema'][] = item_list('Корпоративни подаръчни кутии', array_map(fn($x) => [$x['title'], '/category/' . $x['id']], $c['categories'] ?? []));
             break;
 
         case 'category':
@@ -242,7 +261,7 @@ function render_route(string $path, array $c): array {
                 '@type' => 'Product', 'name' => $p['title'], 'description' => trim_text((string) ($p['description'] ?? ''), 500),
                 'image' => array_values(array_filter(array_map('abs_url', $p['images'] ?? []))),
                 'brand' => ['@type' => 'Brand', 'name' => 'DARINERO'], 'category' => $cat['title'] ?? null,
-                'offers' => budget_offers((string) ($p['budget'] ?? ''), SITE_URL . '/product/' . $id),
+                'offers' => budget_offers((string) ($p['budget'] ?? ''), SITE_URL . '/product/' . $id, vat_included((string) ($s['priceVatNote'] ?? ''))),
             'url' => SITE_URL . '/product/' . $id,
             ]);
             if ($fq = faq_schema($faqs)) $page['schema'][] = $fq;
@@ -255,6 +274,7 @@ function render_route(string $path, array $c): array {
             foreach ($c['caseStudies'] ?? [] as $cs) $h .= '<li><h2><a href="/case-study/' . e($cs['id']) . '">' . e($cs['title']) . '</a></h2><p>' . e($cs['shortSummary'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
             $page['schema'][] = breadcrumbs([$home, ['Case Studies', '/case-studies']]);
+            $page['schema'][] = item_list('Реализирани проекти', array_map(fn($x) => [$x['title'], '/case-study/' . $x['id']], $c['caseStudies'] ?? []));
             break;
 
         case 'case-study':
@@ -321,6 +341,7 @@ function render_route(string $path, array $c): array {
             $page['description'] = 'DARINERO (Даринеро ООД) – партньор за корпоративни подаръци: концепция, подбор на продукти, персонализация с лого и доставка.';
             $page['html'] = '<h1>За DARINERO – партньор за корпоративни подаръци</h1><p>' . e($page['description']) . '</p><p>Офис и склад: ' . e($s['address'] ?? '') . '.</p>';
             $page['schema'][] = breadcrumbs([$home, ['За нас', '/about']]);
+            $page['schema'][] = ['@type' => 'AboutPage', 'url' => SITE_URL . '/about', 'about' => ['@id' => SITE_URL . '/#organization']];
             break;
 
         case 'katalozi':
@@ -337,6 +358,7 @@ function render_route(string $path, array $c): array {
             $page['html'] = $h . '</ul><p><a href="/contact">Поискайте оферта</a></p>';
             if (!empty($active[0]['cover'])) $page['image'] = abs_url($active[0]['cover']);
             $page['schema'][] = breadcrumbs([$home, ['Каталози', '/katalozi']]);
+            $page['schema'][] = ['@type' => 'CollectionPage', 'url' => SITE_URL . '/katalozi', 'name' => 'Каталози с корпоративни подаръци', 'hasPart' => array_map(fn($x) => array_filter(['@type' => 'DigitalDocument', 'name' => $x['title'] ?? '', 'description' => $x['description'] ?? '', 'encodingFormat' => 'application/pdf', 'image' => !empty($x['cover']) ? abs_url($x['cover']) : null]), $active)];
             break;
 
         case 'politika-za-poveritelnost':
@@ -369,6 +391,15 @@ function render_route(string $path, array $c): array {
                 foreach ($sets as $g) $h .= '<li><h3>' . e($g['name']) . '</h3><p>' . e($g['description'] ?? '') . '</p>' . (!empty($g['price']) ? '<p>Цена: ' . e($g['price']) . ' без ДДС</p>' : '') . '</li>';
                 $h .= '</ul>';
                 if (!empty($sets[0]['image'])) $page['image'] = abs_url($sets[0]['image']);
+                $plist = [];
+                foreach ($sets as $i => $g) {
+                    $offer = (!empty($g['price']) && !preg_match('/(^|\s)от\s/u', mb_strtolower($g['price']))) ? budget_offers((string) $g['price'], SITE_URL . '/' . $section, false) : null;
+                    $plist[] = ['@type' => 'ListItem', 'position' => $i + 1, 'item' => array_filter([
+                        '@type' => 'Product', 'name' => $g['name'], 'description' => $g['description'] ?? '',
+                        'image' => !empty($g['image']) ? abs_url($g['image']) : null, 'brand' => ['@type' => 'Brand', 'name' => 'DARINERO'], 'offers' => $offer,
+                    ])];
+                }
+                $page['schema'][] = ['@type' => 'ItemList', 'name' => ($tp['name'] ?? '') . ' – комплекти', 'itemListElement' => $plist];
             }
             foreach ($tp['sections'] ?? [] as $sec) {
                 if (!empty($sec['heading'])) $h .= '<h2>' . e($sec['heading']) . '</h2>';
