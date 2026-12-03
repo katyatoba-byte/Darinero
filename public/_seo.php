@@ -132,7 +132,7 @@ function render_route(string $path, array $c): array {
 
     switch ($section) {
         case '':
-            $h = '<h1>Корпоративни подаръци с лого – подаръчни кутии за служители, клиенти и партньори</h1><p>' . e($s['siteDescription'] ?? '') . '</p>';
+            $h = '<h1>Корпоративни подаръци с индивидуален дизайн и персонализация</h1><p>' . e($s['siteDescription'] ?? '') . '</p>';
             $h .= '<h2>Коледни корпоративни подаръци 2026</h2><p>Коледни подаръци за служители и клиенти с вашето лого – от концепция до доставка. <a href="/koledni-podaraci">Вижте коледните предложения</a>.</p>';
             $h .= '<p>Поемаме целия процес – от концепцията и подбора на продукти, през дизайна и персонализацията, до доставката.</p>';
             if (!empty($c['processSteps'])) {
@@ -150,9 +150,9 @@ function render_route(string $path, array $c): array {
             break;
 
         case 'categories':
-            $page['title'] = 'Каталог корпоративни подаръци' . $suffix;
+            $page['title'] = 'Корпоративни подаръчни кутии – всички продукти' . $suffix;
             $page['description'] = 'Каталог с корпоративни подаръци и подаръчни кутии: ' . implode(', ', array_map(fn($x) => $x['title'], $c['categories'] ?? [])) . '.';
-            $h = '<h1>Каталог корпоративни подаръци</h1><ul>';
+            $h = '<h1>Корпоративни подаръчни кутии</h1><ul>';
             foreach ($c['categories'] ?? [] as $cat) $h .= '<li><h2><a href="/category/' . e($cat['id']) . '">' . e($cat['title']) . '</a></h2><p>' . e($cat['description'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
             $page['schema'][] = breadcrumbs([$home, ['Каталог', '/categories']]);
@@ -162,8 +162,8 @@ function render_route(string $path, array $c): array {
             $cat = by_id($c['categories'] ?? [], $id);
             if (!$cat) break;
             $products = array_values(array_filter($c['products'] ?? [], fn($p) => ($p['categoryId'] ?? '') === $id));
-            $page['title'] = $cat['title'] . $suffix;
-            $page['description'] = trim_text($cat['description'] ?? '') ?: $page['description'];
+            $page['title'] = (($cat['seoTitle'] ?? '') !== '' ? $cat['seoTitle'] : $cat['title']) . $suffix;
+            $page['description'] = trim_text((string) (($cat['metaDescription'] ?? '') !== '' ? $cat['metaDescription'] : ($cat['description'] ?? ''))) ?: $page['description'];
             $page['image'] = abs_url($cat['image'] ?? '');
             $h = '<h1>' . e($cat['title']) . '</h1><p>' . e($cat['description'] ?? '') . '</p>';
             foreach (preg_split('/\n\s*\n/u', trim((string) ($cat['longDescription'] ?? ''))) as $para) if (trim($para) !== '') $h .= '<p>' . e(trim($para)) . '</p>';
@@ -178,8 +178,8 @@ function render_route(string $path, array $c): array {
             $p = by_id($c['products'] ?? [], $id);
             if (!$p) break;
             $cat = by_id($c['categories'] ?? [], (string) ($p['categoryId'] ?? ''));
-            $page['title'] = $p['title'] . $suffix;
-            $page['description'] = trim_text(($p['positioning'] ?? '') . '. ' . ($p['description'] ?? ''));
+            $page['title'] = (($p['seoTitle'] ?? '') !== '' ? $p['seoTitle'] : $p['title']) . $suffix;
+            $page['description'] = ($p['metaDescription'] ?? '') !== '' ? trim_text((string) $p['metaDescription']) : trim_text(($p['positioning'] ?? '') . '. ' . ($p['description'] ?? ''));
             $page['image'] = abs_url($p['images'][0] ?? '');
             $facts = [
                 'Бюджет' => $p['budget'] ?? '', 'Минимално количество' => $p['minQuantity'] ?? '', 'Срок за изработка' => $p['leadTime'] ?? '',
@@ -203,7 +203,16 @@ function render_route(string $path, array $c): array {
                 foreach ($p['technicalSpecs'] as $sp) $h .= '<dt>' . e($sp['label'] ?? '') . '</dt><dd>' . e($sp['value'] ?? '') . '</dd>';
                 $h .= '</dl>';
             }
-            $faqs = array_merge($p['faqs'] ?? [], $s['generalFaqs'] ?? []);
+            $minN = preg_match('/\d+/', (string) ($p['minQuantity'] ?? ''), $mm) ? (int) $mm[0] : 0;
+            $general = [];
+            foreach ($s['generalFaqs'] ?? [] as $f) {
+                $q = mb_strtolower((string) ($f['question'] ?? ''));
+                if (str_contains($q, 'минимал')) { $general[] = !empty($p['minQuantity']) ? ['question' => $f['question'], 'answer' => 'Минималното количество за „' . $p['title'] . '“ е ' . $p['minQuantity'] . '.'] : $f; continue; }
+                if (str_contains($q, 'по-малко от')) { if ($minN > 1) $general[] = ['question' => 'Мога ли да поръчам по-малко от ' . $minN . ' броя?', 'answer' => $f['answer'] ?? '']; continue; }
+                if (str_contains($q, 'изработка') || str_contains($q, 'срок')) { $general[] = !empty($p['leadTime']) ? ['question' => $f['question'], 'answer' => 'Срокът за изработка на „' . $p['title'] . '“ е ' . $p['leadTime'] . '. При голямо количество или сложна персонализация ще ви потвърдим точния срок в офертата.'] : $f; continue; }
+                $general[] = $f;
+            }
+            $faqs = array_merge($p['faqs'] ?? [], $general);
             if ($faqs) {
                 $h .= '<h2>Често задавани въпроси</h2>';
                 foreach ($faqs as $f) $h .= '<h3>' . e($f['question'] ?? '') . '</h3><p>' . e($f['answer'] ?? '') . '</p>';
@@ -227,7 +236,7 @@ function render_route(string $path, array $c): array {
         case 'case-studies':
             $page['title'] = 'Case Studies – реализирани проекти за корпоративни подаръци' . $suffix;
             $page['description'] = 'Реални проекти на DARINERO за корпоративни подаръци: ' . implode(', ', array_filter(array_map(fn($x) => $x['client'] ?? '', $c['caseStudies'] ?? []))) . '.';
-            $h = '<h1>Case Studies</h1><p>Реални истории за мащабни проекти, кратки срокове и безкомпромисно качество.</p><ul>';
+            $h = '<h1>Реализирани проекти за корпоративни подаръци</h1><p>Реални истории за мащабни проекти, кратки срокове и безкомпромисно качество.</p><ul>';
             foreach ($c['caseStudies'] ?? [] as $cs) $h .= '<li><h2><a href="/case-study/' . e($cs['id']) . '">' . e($cs['title']) . '</a></h2><p>' . e($cs['shortSummary'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
             $page['schema'][] = breadcrumbs([$home, ['Case Studies', '/case-studies']]);
@@ -272,16 +281,16 @@ function render_route(string $path, array $c): array {
         case 'concepts':
             $page['title'] = 'Концепции за корпоративни подаръци' . $suffix;
             $page['description'] = 'Концепции за корпоративни подаръци: ' . implode(', ', array_map(fn($x) => $x['title'], $c['concepts'] ?? [])) . '.';
-            $h = '<h1>Концепции</h1><ul>';
+            $h = '<h1>Концепции за корпоративни подаръци</h1><ul>';
             foreach ($c['concepts'] ?? [] as $x) $h .= '<li><h2>' . e($x['title']) . '</h2><p>' . e($x['description'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
             $page['schema'][] = breadcrumbs([$home, ['Концепции', '/concepts']]);
             break;
 
         case 'services':
-            $page['title'] = 'Услуги – корпоративни подаръци до ключ' . $suffix;
+            $page['title'] = 'Дизайн, брандиране и доставка на корпоративни подаръци' . $suffix;
             $page['description'] = 'Услуги на DARINERO: ' . implode(', ', array_map(fn($x) => $x['title'], $c['services'] ?? [])) . '.';
-            $h = '<h1>Услуги</h1>';
+            $h = '<h1>Услуги за корпоративни подаръци – дизайн, брандиране и доставка</h1>';
             foreach ($c['services'] ?? [] as $sv) {
                 $h .= '<section><h2>' . e($sv['title']) . '</h2><p>' . e($sv['description'] ?? '') . '</p><dl>';
                 foreach (['Кога' => $sv['useCase'] ?? '', 'Стойност' => $sv['value'] ?? '', 'Бюджет' => $sv['budget'] ?? ''] as $k => $v) if ($v !== '') $h .= '<dt>' . e($k) . '</dt><dd>' . e($v) . '</dd>';
@@ -293,16 +302,16 @@ function render_route(string $path, array $c): array {
             break;
 
         case 'about':
-            $page['title'] = 'За нас' . $suffix;
+            $page['title'] = 'За нас – партньор за корпоративни подаръци' . $suffix;
             $page['description'] = 'DARINERO (Даринеро ООД) – партньор за корпоративни подаръци: концепция, подбор на продукти, персонализация с лого и доставка.';
-            $page['html'] = '<h1>За нас</h1><p>' . e($page['description']) . '</p><p>Офис и склад: ' . e($s['address'] ?? '') . '.</p>';
+            $page['html'] = '<h1>За DARINERO – партньор за корпоративни подаръци</h1><p>' . e($page['description']) . '</p><p>Офис и склад: ' . e($s['address'] ?? '') . '.</p>';
             $page['schema'][] = breadcrumbs([$home, ['За нас', '/about']]);
             break;
 
         case 'katalozi':
             if ($id !== '') break;
             $active = array_values(array_filter($c['catalogs'] ?? [], fn($x) => ($x['status'] ?? '') === 'active'));
-            $page['title'] = 'Каталози с корпоративни подаръци' . $suffix;
+            $page['title'] = 'Каталози с корпоративни подаръци – идеи и цени' . $suffix;
             $page['description'] = 'Разгледайте каталозите на Darinero с готови и персонализирани корпоративни подаръци за Коледа, 8 март, onboarding и бизнес партньори.';
             $h = '<h1>Каталози с корпоративни подаръци</h1><p>Разгледайте готовите ни предложения или ни разкажете какъв подарък търсите. Ще подготвим решение според вашия бюджет, повод и количество — с вашето лого или без него.</p><ul>';
             foreach ($active as $cat) {
@@ -323,9 +332,9 @@ function render_route(string $path, array $c): array {
             break;
 
         case 'contact':
-            $page['title'] = 'Контакт – запитване за корпоративни подаръци' . $suffix;
+            $page['title'] = 'Запитване и оферта за корпоративни подаръци' . $suffix;
             $page['description'] = 'Свържете се с DARINERO за корпоративни подаръци: ' . ($s['email'] ?? '') . ', ' . ($s['phone'] ?? '') . '. Отговаряме до 24 часа.';
-            $page['html'] = '<h1>Контакт</h1><p>Попълнете формата и ще се свържем с вас до 24 часа.</p><ul><li>Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a></li><li>Телефон: ' . e($s['phone'] ?? '') . '</li><li>Адрес: ' . e($s['address'] ?? '') . '</li></ul>';
+            $page['html'] = '<h1>Запитване за корпоративни подаръци</h1><p>Попълнете формата и ще се свържем с вас до 24 часа.</p><ul><li>Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a></li><li>Телефон: ' . e($s['phone'] ?? '') . '</li><li>Адрес: ' . e($s['address'] ?? '') . '</li></ul>';
             $page['schema'][] = breadcrumbs([$home, ['Контакт', '/contact']]);
             $page['schema'][] = ['@type' => 'ContactPage', 'url' => SITE_URL . '/contact', 'about' => ['@id' => SITE_URL . '/#organization']];
             break;

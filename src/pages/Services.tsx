@@ -15,7 +15,7 @@ const Services = () => {
             className="max-w-3xl mb-24"
           >
             <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Нашите Услуги</span>
-            <h1 className="text-5xl md:text-7xl mb-8">Стратегически решения за всяка нужда</h1>
+            <h1 className="text-5xl md:text-7xl mb-8">Услуги за корпоративни подаръци – дизайн, брандиране и доставка</h1>
             <p className="text-xl text-charcoal font-light leading-relaxed">
               Ние не продаваме продукти. Ние доставяме цялостни преживявания, които укрепват връзките с вашите служители и партньори.
             </p>

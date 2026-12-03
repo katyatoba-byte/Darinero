@@ -44,6 +44,8 @@
     categories: { label: 'Категории', titleKey: 'title', fields: [
       { key: 'id', label: 'ID (част от адреса /category/…)', type: 'id', from: 'title' },
       { key: 'title', label: 'Заглавие', type: 'text' },
+      { key: 'seoTitle', label: 'Заглавие за Google (ако е празно – заглавието)', type: 'text' },
+      { key: 'metaDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 2 },
       { key: 'description', label: 'Описание', type: 'textarea' },
       { key: 'longDescription', label: 'Подробен текст за страницата (празен ред = нов абзац)', type: 'textarea' },
       { key: 'image', label: 'Снимка', type: 'image' },
@@ -52,6 +54,8 @@
       { key: 'id', label: 'ID (част от адреса /product/…)', type: 'id', from: 'title' },
       { key: 'categoryId', label: 'Категория', type: 'category' },
       { key: 'title', label: 'Заглавие', type: 'text' },
+      { key: 'seoTitle', label: 'Заглавие за Google (ако е празно – заглавието)', type: 'text' },
+      { key: 'metaDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 2 },
       { key: 'positioning', label: 'Кратко позициониране (под заглавието)', type: 'text' },
       { key: 'description', label: 'Описание', type: 'textarea' },
       { key: 'images', label: 'Снимки', type: 'images' },

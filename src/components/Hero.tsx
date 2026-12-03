@@ -20,7 +20,7 @@ const Hero = () => {
         <div className="max-w-[1440px] mx-auto px-6 md:pl-20 lg:pl-32">
           <div className="max-w-[750px]">
             <h1 className="font-serif text-3xl md:text-[42px] lg:text-[52px] leading-[1.15] font-medium text-white mb-8">
-              Корпоративни подаръци, които правят впечатление – без стрес и загуба на време
+              Корпоративни подаръци с индивидуален дизайн и персонализация
             </h1>
             <p className="font-sans text-base md:text-[18px] leading-[1.5] text-white/80 mb-8 font-light max-w-[600px]">
               Поемаме целия процес – от концепцията и подбора на продукти, през дизайна и персонализацията, до доставката.

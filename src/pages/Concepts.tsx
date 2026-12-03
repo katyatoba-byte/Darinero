@@ -15,9 +15,9 @@ const Concepts = () => {
             className="max-w-3xl mb-24"
           >
             <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Showroom</span>
-            <h1 className="text-5xl md:text-7xl mb-8">Concept Gallery</h1>
+            <h1 className="text-5xl md:text-7xl mb-8">Концепции за корпоративни подаръци</h1>
             <p className="text-xl text-charcoal font-light leading-relaxed">
-              Разгледайте нашите кураторски концепции. Те са само отправна точка за вашето уникално решение. Без каталози, само вдъхновение.
+              Разгледайте нашите кураторски концепции. Те са само отправна точка за вашето уникално решение. Без шаблони, само вдъхновение.
             </p>
           </motion.div>
 

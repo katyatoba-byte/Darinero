@@ -28,6 +28,8 @@ export interface Category {
   title: string;
   description: string;
   image: string;
+  seoTitle?: string;
+  metaDescription?: string;
 }
 
 export interface Item {
@@ -61,4 +63,6 @@ export interface Product {
   brandingDescription?: string;
   technicalSpecs?: { label: string; value: string }[];
   faqs?: { question: string; answer: string }[];
+  seoTitle?: string;
+  metaDescription?: string;
 }

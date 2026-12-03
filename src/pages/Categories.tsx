@@ -15,7 +15,7 @@ const Categories = () => {
             className="max-w-3xl mb-24"
           >
             <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Каталог</span>
-            <h1 className="text-5xl md:text-7xl mb-8">Категории кутии</h1>
+            <h1 className="text-5xl md:text-7xl mb-8">Корпоративни подаръчни кутии</h1>
             <p className="text-xl text-charcoal font-light leading-relaxed">
               Разгледайте нашите кураторски селекции, създадени да впечатляват. Всяка категория е само отправна точка за вашето уникално корпоративно решение.
             </p>

@@ -17,7 +17,7 @@ export default function CaseStudies() {
           className="max-w-3xl mb-24"
         >
           <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Портфолио</span>
-          <h1 className="text-5xl md:text-7xl mb-8">Case Studies</h1>
+          <h1 className="text-5xl md:text-7xl mb-8">Реализирани проекти за корпоративни подаръци</h1>
           <p className="text-xl text-charcoal font-light leading-relaxed">
             Реални истории за мащабни проекти, кратки срокове и безкомпромисно качество.
           </p>

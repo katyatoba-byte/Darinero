@@ -32,19 +32,25 @@ const PageMeta = () => {
   const { settings, categories, products, caseStudies, themePages } = useContent();
   useEffect(() => {
     const [, section, id] = pathname.split('/');
+    // Keep identical to the titles in public/_seo.php.
     const fixed: Record<string, string> = {
-      services: 'Услуги', 'case-studies': 'Case Studies', concepts: 'Концепции',
-      about: 'За нас', contact: 'Контакт', categories: 'Каталог',
-      katalozi: 'Каталози с корпоративни подаръци', 'politika-za-poveritelnost': 'Политика за поверителност',
+      services: 'Дизайн, брандиране и доставка на корпоративни подаръци',
+      'case-studies': 'Case Studies – реализирани проекти за корпоративни подаръци',
+      concepts: 'Концепции за корпоративни подаръци',
+      about: 'За нас – партньор за корпоративни подаръци',
+      contact: 'Запитване и оферта за корпоративни подаръци',
+      categories: 'Корпоративни подаръчни кутии – всички продукти',
+      katalozi: 'Каталози с корпоративни подаръци – идеи и цени',
+      'politika-za-poveritelnost': 'Политика за поверителност',
     };
     let page = fixed[section] || '';
     let description = settings.siteDescription;
     if (section === 'category') {
       const c = categories.find(x => x.id === id);
-      if (c) { page = c.title; description = c.description || description; }
+      if (c) { page = c.seoTitle || c.title; description = c.metaDescription || c.description || description; }
     } else if (section === 'product') {
       const p = products.find(x => x.id === id);
-      if (p) { page = p.title; description = p.positioning || description; }
+      if (p) { page = p.seoTitle || p.title; description = p.metaDescription || p.positioning || description; }
     } else if (!id && themePages.some(t => t.id === section)) {
       const t = themePages.find(x => x.id === section)!;
       page = t.seoTitle || t.name; description = t.metaDescription || description;

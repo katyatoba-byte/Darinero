@@ -14,7 +14,7 @@ const About = () => {
               transition={{ duration: 0.8 }}
             >
               <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Нашата История</span>
-              <h1 className="text-5xl md:text-7xl mb-4">DARINERO</h1>
+              <h1 className="text-5xl md:text-7xl mb-4">За DARINERO – партньор за корпоративни подаръци</h1>
               <p className="text-xl md:text-2xl text-navy/70 font-sans leading-relaxed mb-12">
                 Вашият стратегически партньор за незабравими корпоративни подаръци
               </p>

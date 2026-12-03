@@ -48,7 +48,15 @@ const ProductDetail = () => {
     else setFormError(res.error || '');
   };
 
-  const faqs = settings.generalFaqs || [];
+  // General FAQs, with quantity and lead-time answers taken from this product's own fields.
+  const minN = parseInt(((product.minQuantity || '').match(/\d+/) || ['0'])[0], 10);
+  const faqs = (settings.generalFaqs || []).flatMap(f => {
+    const q = (f.question || '').toLowerCase();
+    if (q.includes('минимал')) return product.minQuantity ? [{ question: f.question, answer: `Минималното количество за „${product.title}“ е ${product.minQuantity}.` }] : [f];
+    if (q.includes('по-малко от')) return minN > 1 ? [{ question: `Мога ли да поръчам по-малко от ${minN} броя?`, answer: f.answer }] : [];
+    if (q.includes('изработка') || q.includes('срок')) return product.leadTime ? [{ question: f.question, answer: `Срокът за изработка на „${product.title}“ е ${product.leadTime}. При голямо количество или сложна персонализация ще ви потвърдим точния срок в офертата.` }] : [f];
+    return [f];
+  });
 
   const displayProducts = PRODUCTS
     .filter(p => p.id !== product.id && p.isReadyProposal && p.categoryId === product.categoryId)
@@ -205,8 +213,6 @@ const ProductDetail = () => {
                 <p className="text-2xl text-copper font-light italic">{product.positioning}</p>
                 <p className="text-charcoal font-light leading-relaxed text-lg whitespace-pre-wrap">
                   {product.description}
-                  {"\n\n"}
-                  Подаръци, които не просто стоят в шкафа, а карат служителите ви да се чувстват истински оценени.
                 </p>
                 
                 <div className="grid grid-cols-2 gap-8 pt-8 border-t border-navy/5">

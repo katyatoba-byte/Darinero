@@ -34,7 +34,7 @@ const Contact = () => {
               animate={{ opacity: 1, y: 0 }}
             >
               <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Контакт</span>
-              <h1 className="text-5xl md:text-7xl mb-8">Нека създадем нещо значимо</h1>
+              <h1 className="text-5xl md:text-7xl mb-8">Запитване за корпоративни подаръци</h1>
               <p className="text-xl text-charcoal font-light leading-relaxed mb-12">
                 Попълнете формата и нашият екип ще се свърже с вас до 24 часа, за да обсъдим вашите нужди и да изготвим първоначална концепция.
               </p>
