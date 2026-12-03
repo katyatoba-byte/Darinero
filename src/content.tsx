@@ -83,6 +83,29 @@ export interface ThemePage {
   footer?: boolean;
 }
 
+export interface ResourceSection {
+  heading?: string;
+  text?: string;
+  table?: string[];
+}
+
+export interface Resource {
+  id: string;
+  title: string;
+  hidden?: boolean;
+  seoTitle?: string;
+  metaDescription?: string;
+  answer?: string;
+  sections?: ResourceSection[];
+  author?: string;
+  updated?: string;
+  image?: string;
+  relatedProducts?: string[];
+  relatedThemes?: string[];
+  relatedCaseStudies?: string[];
+  faqs?: { question: string; answer: string }[];
+}
+
 export interface SiteContent {
   settings: SiteSettings;
   concepts: (Concept & { link?: string })[];
@@ -93,6 +116,7 @@ export interface SiteContent {
   caseStudies: CaseStudy[];
   catalogs: GiftCatalog[];
   themePages: ThemePage[];
+  resources: Resource[];
 }
 
 const DEFAULTS = defaults as unknown as SiteContent;

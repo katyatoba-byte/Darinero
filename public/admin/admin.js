@@ -157,6 +157,26 @@
       { key: 'faqs', label: 'Често задавани въпроси', type: 'array', titleKey: 'question', fields: [
         { key: 'question', label: 'Въпрос', type: 'text' }, { key: 'answer', label: 'Отговор', type: 'textarea' } ] },
     ]},
+    resources: { label: 'Ресурси (статии с отговори)', titleKey: 'title', fields: [
+      { key: 'id', label: 'Адрес (darinero.com/resursi/…)', type: 'id', from: 'title' },
+      { key: 'title', label: 'Заглавие (въпросът, на който отговаря)', type: 'text' },
+      { key: 'hidden', label: 'Скрита', type: 'bool', half: true },
+      { key: 'updated', label: 'Дата на обновяване (ГГГГ-ММ-ДД)', type: 'text', half: true },
+      { key: 'author', label: 'Автор (празно = Екипът на DARINERO)', type: 'text', half: true },
+      { key: 'image', label: 'Снимка', type: 'image' },
+      { key: 'seoTitle', label: 'Заглавие за Google (ако е празно – заглавието)', type: 'text' },
+      { key: 'metaDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 2 },
+      { key: 'answer', label: 'Кратък отговор (2–3 изречения, най-отгоре)', type: 'textarea', rows: 3 },
+      { key: 'sections', label: 'Секции (празен ред = нов абзац, ред с „- “ = точка от списък)', type: 'array', titleKey: 'heading', fields: [
+        { key: 'heading', label: 'Заглавие на секцията', type: 'text' },
+        { key: 'text', label: 'Текст', type: 'textarea', rows: 8 },
+        { key: 'table', label: 'Таблица (ред = „Колона 1 | Колона 2“, първият ред е заглавен)', type: 'list' } ] },
+      { key: 'relatedThemes', label: 'Свързани тематични страници (адрес, по един на ред)', type: 'list' },
+      { key: 'relatedProducts', label: 'Свързани продукти (ID, по един на ред)', type: 'list' },
+      { key: 'relatedCaseStudies', label: 'Свързани case studies (ID, по един на ред)', type: 'list' },
+      { key: 'faqs', label: 'Често задавани въпроси', type: 'array', titleKey: 'question', fields: [
+        { key: 'question', label: 'Въпрос', type: 'text' }, { key: 'answer', label: 'Отговор', type: 'textarea' } ] },
+    ]},
     processSteps: { label: 'Стъпки на процеса (начална страница)', titleKey: 'title', fields: [
       { key: 'number', label: 'Номер', type: 'text', half: true },
       { key: 'title', label: 'Заглавие', type: 'text', half: true },
@@ -186,7 +206,7 @@
   const TABS = [
     ['inquiries', 'Запитвания'], ['downloads', 'Изтеглени каталози'], ['catalogs', 'Каталози'], ['themePages', 'Тематични страници'],
     ['products', 'Продукти'], ['categories', 'Категории'],
-    ['caseStudies', 'Case Studies'], ['concepts', 'Концепции'], ['services', 'Услуги'],
+    ['caseStudies', 'Case Studies'], ['resources', 'Ресурси'], ['concepts', 'Концепции'], ['services', 'Услуги'],
     ['processSteps', 'Процес'], ['settings', 'Настройки'], ['tools', 'Mailchimp, версии и парола'],
   ];
 

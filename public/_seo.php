@@ -29,6 +29,30 @@ function budget_offers(string $b, string $url, ?bool $vat = null): ?array {
     return ['@type' => 'Offer', 'price' => $n[0]] + $base;
 }
 
+// Admin text: blank line = paragraph, lines starting with "- " = list (same rules as src/components/RichText.tsx).
+function text_html(string $text): string {
+    $h = '';
+    foreach (preg_split('/\n\s*\n/u', trim($text)) as $block) {
+        $lines = array_values(array_filter(array_map('trim', explode("\n", $block)), 'strlen'));
+        if (!$lines) continue;
+        if (count(array_filter($lines, fn($l) => str_starts_with($l, '- '))) === count($lines)) {
+            $h .= '<ul>' . implode('', array_map(fn($l) => '<li>' . e(substr($l, 2)) . '</li>', $lines)) . '</ul>';
+        } else {
+            $h .= '<p>' . e(implode(' ', $lines)) . '</p>';
+        }
+    }
+    return $h;
+}
+
+function table_html(array $rows): string {
+    $data = array_values(array_filter(array_map(fn($r) => array_map('trim', explode('|', (string) $r)), $rows), fn($r) => implode('', $r) !== ''));
+    if (count($data) < 2) return '';
+    $head = array_shift($data);
+    $h = '<table><thead><tr>' . implode('', array_map(fn($c) => '<th>' . e($c) . '</th>', $head)) . '</tr></thead><tbody>';
+    foreach ($data as $r) $h .= '<tr>' . implode('', array_map(fn($c) => '<td>' . e($c) . '</td>', $r)) . '</tr>';
+    return $h . '</tbody></table>';
+}
+
 function item_list(string $name, array $items): array {
     return ['@type' => 'ItemList', 'name' => $name, 'itemListElement' => array_map(fn($it, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE_URL . $it[1], 'name' => $it[0]], $items, array_keys($items))];
 }
@@ -120,7 +144,7 @@ function nav_html(): string {
 function footer_html(array $s, array $c = []): string {
     $links = '<li><a href="/category/christmas-employees">Подаръци за служители</a></li>';
     foreach ($c['themePages'] ?? [] as $t) if (!empty($t['id']) && empty($t['hidden']) && ($t['footer'] ?? true) !== false) $links .= '<li><a href="/' . e($t['id']) . '">' . e($t['name'] ?? $t['id']) . '</a></li>';
-    $links .= '<li><a href="/category/vip-boxes">VIP подаръци</a></li>';
+    $links .= '<li><a href="/category/vip-boxes">VIP подаръци</a></li><li><a href="/resursi">Ресурси</a></li>';
     return '<footer><nav aria-label="Корпоративни подаръци"><ul>' . $links . '</ul></nav><p><strong>DARINERO</strong> – Даринеро ООД. Корпоративни подаръци и подаръчни кутии.</p>'
         . '<p>Адрес: ' . e($s['address'] ?? '') . ' · Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a>'
         . ' · Телефон: <a href="tel:' . e(preg_replace('/\s+/', '', $s['phone'] ?? '')) . '">' . e($s['phone'] ?? '') . '</a></p></footer>';
@@ -372,6 +396,54 @@ function render_route(string $path, array $c): array {
             $page['schema'][] = ['@type' => 'CollectionPage', 'url' => SITE_URL . '/katalozi', 'name' => 'Каталози с корпоративни подаръци', 'hasPart' => array_map(fn($x) => array_filter(['@type' => 'DigitalDocument', 'name' => $x['title'] ?? '', 'description' => $x['description'] ?? '', 'encodingFormat' => 'application/pdf', 'image' => !empty($x['cover']) ? abs_url($x['cover']) : null]), $active)];
             break;
 
+        case 'resursi':
+            $list = array_values(array_filter($c['resources'] ?? [], fn($x) => !empty($x['id']) && empty($x['hidden'])));
+            if ($id === '') {
+                $page['title'] = 'Наръчник за корпоративни подаръци – ресурси' . $suffix;
+                $page['description'] = 'Конкретни отговори за корпоративните подаръци: цени и бюджети, срокове за брандиране, доставка до много адреси, годишно планиране. Основани на реални поръчки.';
+                $h = '<h1>Наръчник за корпоративни подаръци</h1><p>' . e($page['description']) . '</p><ul>';
+                foreach ($list as $r) $h .= '<li><h2><a href="/resursi/' . e($r['id']) . '">' . e($r['title'] ?? '') . '</a></h2><p>' . e($r['answer'] ?? '') . '</p></li>';
+                $page['html'] = $h . '</ul>';
+                $page['schema'][] = breadcrumbs([$home, ['Ресурси', '/resursi']]);
+                $page['schema'][] = item_list('Ресурси', array_map(fn($x) => [$x['title'] ?? '', '/resursi/' . $x['id']], $list));
+                break;
+            }
+            $r = by_id($list, $id);
+            if (!$r) break;
+            $page['title'] = (($r['seoTitle'] ?? '') !== '' ? $r['seoTitle'] : ($r['title'] ?? '')) . $suffix;
+            $page['description'] = trim_text((string) (($r['metaDescription'] ?? '') !== '' ? $r['metaDescription'] : ($r['answer'] ?? '')));
+            $page['type'] = 'article';
+            if (!empty($r['image'])) $page['image'] = abs_url($r['image']);
+            $author = ($r['author'] ?? '') !== '' ? $r['author'] : 'Екипът на DARINERO';
+            $h = '<article><h1>' . e($r['title'] ?? '') . '</h1><p>' . e($author) . ' · Обновено: <time datetime="' . e($r['updated'] ?? '') . '">' . e($r['updated'] ?? '') . '</time></p>';
+            if (!empty($r['answer'])) $h .= '<p><strong>Кратък отговор:</strong> ' . e($r['answer']) . '</p>';
+            foreach ($r['sections'] ?? [] as $sec) {
+                if (!empty($sec['heading'])) $h .= '<h2>' . e($sec['heading']) . '</h2>';
+                $h .= text_html((string) ($sec['text'] ?? '')) . table_html($sec['table'] ?? []);
+            }
+            $h .= '</article>';
+            $links = [];
+            foreach ($r['relatedThemes'] ?? [] as $tid) if ($t = by_id($c['themePages'] ?? [], trim((string) $tid))) $links[] = '<a href="/' . e($t['id']) . '">' . e($t['name'] ?? '') . '</a>';
+            foreach ($r['relatedProducts'] ?? [] as $pid) if ($pp = by_id($c['products'] ?? [], trim((string) $pid))) $links[] = '<a href="/product/' . e($pp['id']) . '">' . e($pp['title'] ?? '') . '</a>';
+            foreach ($r['relatedCaseStudies'] ?? [] as $cid) if ($cs = by_id($c['caseStudies'] ?? [], trim((string) $cid))) $links[] = '<a href="/case-study/' . e($cs['id']) . '">' . e($cs['title'] ?? '') . '</a>';
+            if ($links) $h .= '<h2>Свързани предложения и проекти</h2><ul><li>' . implode('</li><li>', $links) . '</li></ul>';
+            $faqs = array_values(array_filter($r['faqs'] ?? [], fn($f) => !empty($f['question']) && !empty($f['answer'])));
+            if ($faqs) {
+                $h .= '<h2>Често задавани въпроси</h2>';
+                foreach ($faqs as $f) $h .= '<h3>' . e($f['question']) . '</h3><p>' . e($f['answer']) . '</p>';
+                if ($fq = faq_schema($faqs)) $page['schema'][] = $fq;
+            }
+            $page['html'] = $h . '<p><a href="/contact">Поискайте оферта</a></p>';
+            $page['schema'][] = breadcrumbs([$home, ['Ресурси', '/resursi'], [$r['title'] ?? '', '/resursi/' . $id]]);
+            $page['schema'][] = array_filter([
+                '@type' => 'Article', 'headline' => mb_substr((string) ($r['title'] ?? ''), 0, 110), 'description' => $page['description'],
+                'image' => $page['image'] ?: SITE_URL . '/images/koncepcia-vip-shokoladova-kutia.jpg', 'inLanguage' => 'bg',
+                'datePublished' => $r['published'] ?? ($r['updated'] ?? null), 'dateModified' => $r['updated'] ?? null,
+                'author' => ['@type' => 'Organization', 'name' => $author, 'url' => SITE_URL . '/about'],
+                'publisher' => ['@id' => SITE_URL . '/#organization'], 'mainEntityOfPage' => SITE_URL . '/resursi/' . $id,
+            ]);
+            break;
+
         case 'politika-za-poveritelnost':
             if ($id !== '') break;
             $page['title'] = 'Политика за поверителност' . $suffix;
@@ -457,7 +529,8 @@ function render_route(string $path, array $c): array {
 }
 
 function site_urls(array $c): array {
-    $urls = ['/', '/katalozi', '/categories', '/services', '/case-studies', '/concepts', '/about', '/contact', '/politika-za-poveritelnost'];
+    $urls = ['/', '/katalozi', '/categories', '/services', '/case-studies', '/concepts', '/about', '/contact', '/politika-za-poveritelnost', '/resursi'];
+    foreach ($c['resources'] ?? [] as $x) if (!empty($x['id']) && empty($x['hidden'])) $urls[] = '/resursi/' . $x['id'];
     foreach ($c['themePages'] ?? [] as $x) if (!empty($x['id']) && empty($x['hidden'])) $urls[] = '/' . $x['id'];
     foreach ($c['categories'] ?? [] as $x) $urls[] = '/category/' . $x['id'];
     foreach ($c['products'] ?? [] as $x) $urls[] = '/product/' . $x['id'];

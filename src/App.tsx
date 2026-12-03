@@ -17,6 +17,8 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const Catalogs = lazy(() => import('./pages/Catalogs'));
 const ThemePage = lazy(() => import('./pages/ThemePage'));
 const Privacy = lazy(() => import('./pages/Privacy'));
+const Resources = lazy(() => import('./pages/Resources'));
+const ResourceDetail = lazy(() => import('./pages/ResourceDetail'));
 
 // While a page's code loads: on the first visit keep the server-rendered text, later show an empty area.
 const PageFallback = () => {
@@ -39,7 +41,7 @@ const ScrollToTop = () => {
 // Sets a meaningful <title> and meta description for every page.
 const PageMeta = () => {
   const { pathname } = useLocation();
-  const { settings, categories, products, caseStudies, themePages } = useContent();
+  const { settings, categories, products, caseStudies, themePages, resources } = useContent();
   useEffect(() => {
     const [, section, id] = pathname.split('/');
     // Keep identical to the titles in public/_seo.php.
@@ -52,6 +54,7 @@ const PageMeta = () => {
       categories: 'Корпоративни подаръчни кутии – всички продукти',
       katalozi: 'Каталози с корпоративни подаръци – идеи и цени',
       'politika-za-poveritelnost': 'Политика за поверителност',
+      resursi: 'Наръчник за корпоративни подаръци – ресурси',
     };
     let page = fixed[section] || '';
     let description = settings.siteDescription;
@@ -64,6 +67,9 @@ const PageMeta = () => {
     } else if (!id && themePages.some(t => t.id === section)) {
       const t = themePages.find(x => x.id === section)!;
       page = t.seoTitle || t.name; description = t.metaDescription || description;
+    } else if (section === 'resursi' && id) {
+      const r = (resources || []).find(x => x.id === id);
+      if (r) { page = r.seoTitle || r.title; description = r.metaDescription || r.answer || description; }
     } else if (section === 'case-study') {
       const cs = caseStudies.find(x => x.id === id);
       if (cs) { page = cs.title; description = cs.shortSummary || description; }
@@ -72,7 +78,7 @@ const PageMeta = () => {
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'description'); document.head.appendChild(meta); }
     meta.setAttribute('content', description);
-  }, [pathname, settings, categories, products, caseStudies, themePages]);
+  }, [pathname, settings, categories, products, caseStudies, themePages, resources]);
   return null;
 };
 
@@ -100,6 +106,8 @@ export default function App() {
             <Route path="/product/:id" element={<ProductDetail />} />
             <Route path="/katalozi" element={<Catalogs />} />
             <Route path="/politika-za-poveritelnost" element={<Privacy />} />
+            <Route path="/resursi" element={<Resources />} />
+            <Route path="/resursi/:id" element={<ResourceDetail />} />
             {themePages.filter(t => t.id && !t.hidden).map(t => (
               <Route key={t.id} path={'/' + t.id} element={<ThemePage slug={t.id} />} />
             ))}
