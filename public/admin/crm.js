@@ -310,8 +310,8 @@ function renderDashboard() {
     kpi('Себестойност', money0(T.cost), T.missing ? `⚠ ${T.missing} поръчки с непълни разходи` : 'всички разходи въведени'),
     kpi('Брутен марж', money0(T.margin), T.revenue ? pct(T.margin / T.revenue * 100) + ' от оборота' : '', 'accent'),
     kpi('Общи разходи', EXP ? '− ' + money0(EXP) : money0(0), el('a', { href: '#expenses' }, 'наем, счетоводство, реклама, такси →')),
-    kpi('Чиста печалба', money0(NETX), `след ${num(s.corpTax) ?? 10}% корп. и ${num(s.divTax) ?? 5}% дивидентен данък`, 'strong'),
-    kpi('Получени плащания', money0(T.paid), T.due > 0.005 ? `остават ${money0(T.due)}` : 'всичко е платено'),
+    kpi('Чиста печалба (без ДДС)', money0(NETX), `след ${num(s.corpTax) ?? 10}% корп. и ${num(s.divTax) ?? 5}% дивидентен данък`, 'strong'),
+    kpi('Получени плащания (без ДДС)', money0(T.paid), T.due > 0.005 ? `остават ${money0(T.due)} без ДДС (${money0(T.due * 1.2)} с ДДС)` : 'всичко е платено'),
     kpi('Сделки в процес', String(open.length), openVal ? `на стойност ${money0(openVal)}` : 'отворени запитвания и оферти'));
 
   // monthly chart for the selected year
@@ -334,7 +334,7 @@ function renderDashboard() {
   }
 
   put(app, 
-    el('div', { class: 'page-head' }, el('h1', {}, 'Табло'), controls),
+    el('div', { class: 'page-head' }, el('div', {}, el('h1', {}, 'Табло'), el('div', { class: 'muted small' }, 'Всички суми са без ДДС – оборот, себестойност, разходи, печалба и плащания.')), controls),
     kpis,
     el('div', { class: 'dash-cols' },
       el('div', {}, chart, ordersTable(list, `Поръчки – ${periodLabel}`)),
