@@ -1704,7 +1704,7 @@ function stockReportCard() {
           el('input', { type: 'month', value: ym, onchange: e => { const [y, m] = e.target.value.split('-').map(Number); if (y && m) setMonth(y, m); } })),
         el('label', { class: 'field', style: 'margin:0' }, el('span', { class: 'muted small', style: 'display:block' }, 'или от'), el('input', { type: 'date', value: ui.repFrom, onchange: e => { ui.repFrom = e.target.value; draw(); } })),
         el('label', { class: 'field', style: 'margin:0' }, el('span', { class: 'muted small', style: 'display:block' }, 'до'), el('input', { type: 'date', value: ui.repTo, onchange: e => { ui.repTo = e.target.value; draw(); } })),
-        el('button', { class: 'secondary', type: 'button', onclick: () => stockReportCSV(ui.repFrom, ui.repTo) }, 'Изтегли за Excel (CSV)'),
+        el('button', { class: 'primary', type: 'button', onclick: () => stockReportXLSX(ui.repFrom, ui.repTo) }, 'Изтегли Excel (.xlsx)'),
         el('button', { class: 'ghost', type: 'button', onclick: () => stockReportPrint(ui.repFrom, ui.repTo) }, 'Печат / PDF')),
       el('div', { class: 'table-wrap' }, el('table', { class: 'tbl' },
         el('thead', {}, el('tr', {}, ['Артикул', 'Мярка', 'Начална наличност', 'Приход', 'Разход', 'Крайна наличност', 'Цена / бр.', 'Стойност'].map((h, i) => FIN || i < 6 ? el('th', { class: i >= 2 ? 'num' : '' }, h) : null))),
@@ -1718,12 +1718,102 @@ function stockReportCard() {
   };
   draw();
   return el('section', { class: 'card' }, el('h3', {}, 'Справка за счетоводството'),
-    el('p', { class: 'muted small' }, 'Изберете месец (или период). Начална наличност = всичко преди периода; приход и разход = движенията в периода; крайна наличност = към последния ден. Изтеглете за Excel или отпечатайте като PDF – с „Детайли“ вътре са и всички движения.'), box);
+    el('p', { class: 'muted small' }, 'Изберете месец (или период). Начална наличност = всичко преди периода; приход и разход = движенията в периода; крайна наличност = към последния ден. „Изтегли Excel“ дава оформен файл за счетоводството (лист „Наличности“ и лист „Движения“); „Печат / PDF“ – за печат.'), box);
 }
 function stockReportMoves(from, to) {
   return (D.stock || []).flatMap(it => (it.moves || []).filter(m => isISO(m.date) && m.date >= from && m.date <= to).map(m => ({ it, m })))
     .sort((a, b) => a.m.date.localeCompare(b.m.date) || String(a.it.title).localeCompare(String(b.it.title), 'bg'));
 }
+// ---------- малък генератор на .xlsx (без външни библиотеки) ----------
+const XL_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function xlZip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text);
+    let crc = 0xFFFFFFFF; for (const b of data) crc = XL_CRC[(crc ^ b) & 255] ^ (crc >>> 8); crc = (crc ^ 0xFFFFFFFF) >>> 0;
+    const head = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nb.length), ...u16(0)];
+    parts.push(new Uint8Array([0x50, 0x4b, 3, 4, ...head]), nb, data);
+    central.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...head, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const csize = central.reduce((a, p) => a + p.length, 0);
+  return new Blob([...parts, ...central, new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(csize), ...u32(off), 0, 0])],
+    { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+// sheets: [{ name, widths: [..], rows: [[cell|value]], merge: ['A1:I1'], freeze: 'A5', landscape }]
+// cell: { v, s (стил), f (формула) }; стилове: 0 обикн., 1 заглавие, 2 сив курсив, 3 горен ред, 4 текст, 5 цяло, 6 €, 7 удебелен, 8 удебелен €, 9 ±цяло, 10 синьо цяло, 11 синьо €
+function xlBuild(sheets) {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const sheetXml = sh => {
+    const rows = sh.rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((c, ci) => {
+      if (c === null || c === undefined || c === '') return '';
+      const o = typeof c === 'object' ? c : { v: c }; const ref = col(ci) + (ri + 1); const s = o.s ? ` s="${o.s}"` : '';
+      if (o.f) return `<c r="${ref}"${s}><f>${esc(o.f)}</f>${typeof o.v === 'number' ? `<v>${o.v}</v>` : ''}</c>`;
+      if (typeof o.v === 'number') return `<c r="${ref}"${s}><v>${o.v}</v></c>`;
+      return `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${esc(o.v ?? '')}</t></is></c>`;
+    }).join('') + '</row>').join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">`
+      + (sh.landscape ? '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' : '')
+      + `<sheetViews><sheetView workbookViewId="0">${sh.freeze ? `<pane ySplit="${+sh.freeze.replace(/\D/g, '') - 1}" topLeftCell="${sh.freeze}" activePane="bottomLeft" state="frozen"/>` : ''}</sheetView></sheetViews>`
+      + `<cols>${(sh.widths || []).map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+      + `<sheetData>${rows}</sheetData>` + (sh.merge && sh.merge.length ? `<mergeCells count="${sh.merge.length}">${sh.merge.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '')
+      + (sh.landscape ? '<pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>' : '') + '</worksheet>';
+  };
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0;\\-#,##0;&quot;–&quot;"/><numFmt numFmtId="165" formatCode="#,##0.00\\ &quot;€&quot;;\\-#,##0.00\\ &quot;€&quot;;&quot;–&quot;"/><numFmt numFmtId="166" formatCode="\\+#,##0;\\-#,##0;0"/></numFmts>
+<fonts count="7"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="14"/><name val="Arial"/></font><font><i/><sz val="10"/><color rgb="FF555555"/><name val="Arial"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF0000FF"/><name val="Arial"/></font><font><sz val="10"/><color rgb="FF333333"/><name val="Arial"/></font></fonts>
+<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2A44"/></patternFill></fill></fills>
+<borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders>
+<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="12">
+<xf fontId="0"/><xf fontId="1" applyFont="1"/><xf fontId="2" applyFont="1"/>
+<xf fontId="3" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf fontId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf>
+<xf fontId="0" borderId="1" numFmtId="164" applyBorder="1" applyNumberFormat="1"/><xf fontId="0" borderId="1" numFmtId="165" applyBorder="1" applyNumberFormat="1"/>
+<xf fontId="4" applyFont="1"/><xf fontId="4" borderId="1" numFmtId="165" applyFont="1" applyBorder="1" applyNumberFormat="1"/>
+<xf fontId="0" borderId="1" numFmtId="166" applyBorder="1" applyNumberFormat="1"/>
+<xf fontId="5" borderId="1" numFmtId="164" applyFont="1" applyBorder="1" applyNumberFormat="1"/><xf fontId="5" borderId="1" numFmtId="165" applyFont="1" applyBorder="1" applyNumberFormat="1"/>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const files = [
+    ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${esc(s.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles],
+    ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s)]),
+  ];
+  return xlZip(files);
+}
+function xlDownload(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function stockReportXLSX(from, to) {
+  const rows = stockReport(from, to), moves = stockReportMoves(from, to);
+  const H = ['Артикул', 'Мярка', 'Доставчик', `Начална наличност ${fmtDate(from)}`, 'Приход', 'Разход', `Крайна наличност ${fmtDate(to)}`, ...(FIN ? ['Цена / бр. (€, без ДДС)', 'Стойност (€, без ДДС)'] : [])];
+  const r0 = 5, body = rows.map((r, i) => { const n = r0 + i; return [{ v: r.it.title, s: 4 }, { v: r.it.unit || 'бр.', s: 4 }, { v: r.it.supplier || '', s: 4 },
+    { v: r.open, s: 10 }, { v: r.inn, s: 10 }, { v: r.out, s: 10 }, { f: `D${n}+E${n}-F${n}`, v: r.close, s: 5 },
+    ...(FIN ? [{ v: r.price ?? 0, s: 11 }, { f: `G${n}*H${n}`, v: Math.round(r.close * (r.price || 0) * 100) / 100, s: 6 }] : [])]; });
+  const last = r0 + rows.length - 1, total = rows.reduce((a, r) => a + (r.value || 0), 0);
+  const shipped = D.projects.filter(p => P_SHIPPED.includes(p.status) && isISO(p.deliveryDate) && p.deliveryDate > to).map(p => `${p.title} (${fmtDate(p.deliveryDate)})`);
+  const open = D.projects.filter(p => !P_SHIPPED.includes(p.status) && p.status !== 'Отказана' && (p.components || []).some(k => k.stockId)).map(p => p.title);
+  const notes = ['Бележки:', '• Сините числа са от склада в darinero.com/admin (фактури, протоколи и поръчки); черните са формули.',
+    '• Изписването е по дата на доставка на поръчката (при частични доставки – по дата на протокола).',
+    shipped.length ? '• Доставени след периода (изписват се в следващ месец): ' + shipped.join('; ') + '.' : null,
+    open.length ? `• Стоката за недоставените поръчки е в склада към ${fmtDate(to)} като резерв: ` + open.join('; ') + '.' : null].filter(Boolean);
+  const sheet1 = { name: 'Наличности', widths: [52, 8, 32, 14, 10, 10, 14, 14, 16], freeze: 'A5', landscape: true, merge: ['A1:I1', 'A2:I2'],
+    rows: [[{ v: 'ДАРИНЕРО ООД – складова справка', s: 1 }], [{ v: `Период: ${fmtDate(from)} – ${fmtDate(to)} · Склад: Котовск 12, Русе · Всички цени и стойности са без ДДС`, s: 2 }], [],
+      H.map(h => ({ v: h, s: 3 })), ...body,
+      FIN ? [{ v: `Общо стойност на склада към ${fmtDate(to)}`, s: 7 }, '', '', '', '', '', '', '', { f: rows.length ? `SUM(I${r0}:I${last})` : '0', v: Math.round(total * 100) / 100, s: 8 }] : [],
+      [], ...notes.map((t, i) => [{ v: t, s: i ? 0 : 7 }])] };
+  const sheet2 = { name: 'Движения', widths: [12, 44, 12, 12, 56, 40], freeze: 'A2',
+    rows: [['Дата', 'Артикул', 'Движение', 'Количество', 'Основание', 'Поръчка'].map(h => ({ v: h, s: 3 })),
+      ...moves.map(({ it, m }) => [{ v: fmtDate(m.date), s: 4 }, { v: it.title, s: 4 }, { v: (MOVE_KINDS.find(x => x[0] === m.kind) || [, ''])[1], s: 4 }, { v: moveQty(m), s: 9 }, { v: m.ref || '', s: 4 }, { v: m.projectId ? ((byId('projects', m.projectId) || {}).title || m.projectId) : '', s: 4 }])] };
+  const mon = from.slice(0, 7) === to.slice(0, 7) && from.endsWith('-01') ? MONTHS[+from.slice(5, 7) - 1].toLowerCase() + ' ' + from.slice(0, 4) : `${from} – ${to}`;
+  xlDownload(xlBuild([sheet1, sheet2]), `Склад Даринеро ${mon}.xlsx`);
+}
+
 function stockReportCSV(from, to) {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
   const n = v => v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', ',');
