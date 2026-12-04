@@ -15,6 +15,8 @@ export interface CaseStudy {
   results?: string[];
   testimonial?: { text: string; author: string; company: string };
   gallery?: string[];
+  feedbackImages?: string[];
+  feedbackText?: string;
   client?: string;
   industry?: string;
   occasion?: string;

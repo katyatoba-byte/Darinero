@@ -165,6 +165,23 @@ export default function CaseStudyDetail() {
           </motion.section>
         )}
 
+        {(cs.feedbackImages?.length || cs.feedbackText) && (
+          <section className="mb-24" aria-labelledby="feedback-title">
+            <h2 id="feedback-title" className="text-3xl mb-4 border-b border-gray-100 pb-4">Обратна връзка от клиента</h2>
+            <p className="text-charcoal/70 font-light mb-10">Писмото, което получихме след проекта. Имената и данните на клиента са скрити, за да пазим поверителността му.</p>
+            <div className={`grid gap-8 ${(cs.feedbackImages?.length || 0) > 1 ? 'md:grid-cols-2' : 'max-w-3xl'}`}>
+              {(cs.feedbackImages || []).map((img: string, idx: number) => (
+                <figure key={idx} className="bg-white border border-gray-100 shadow-lg p-3">
+                  <img src={img} alt={cs.feedbackText ? `Обратна връзка от клиента: ${cs.feedbackText}` : 'Обратна връзка от клиента'} loading="lazy" className="w-full h-auto" />
+                </figure>
+              ))}
+            </div>
+            {cs.feedbackText && !cs.feedbackImages?.length && (
+              <blockquote className="max-w-3xl text-lg font-light italic text-navy whitespace-pre-line">{cs.feedbackText}</blockquote>
+            )}
+          </section>
+        )}
+
         {cs.gallery?.length > 0 && (
           <section className="mb-24">
             <h2 className="text-3xl mb-12 border-b border-gray-100 pb-4">Продукти и Детайли</h2>

@@ -334,6 +334,11 @@ function render_route(string $path, array $c): array {
             if (!empty($cs['testimonial']['text'])) {
                 $h .= '<blockquote><p>' . e($cs['testimonial']['text']) . '</p><footer>' . e(trim(($cs['testimonial']['author'] ?? '') . ', ' . ($cs['testimonial']['company'] ?? ''), ', ')) . '</footer></blockquote>';
             }
+            if (!empty($cs['feedbackText']) || !empty($cs['feedbackImages'])) {
+                $h .= '<h2>Обратна връзка от клиента</h2>';
+                if (!empty($cs['feedbackText'])) $h .= '<blockquote><p>' . nl2br(e($cs['feedbackText'])) . '</p></blockquote>';
+                foreach (($cs['feedbackImages'] ?? []) as $fi) $h .= '<img src="' . e($fi) . '" alt="Обратна връзка от клиента" loading="lazy">';
+            }
             $imgs = array_values(array_unique(array_filter(array_merge([$cs['image'] ?? ''], $cs['gallery'] ?? []))));
             foreach ($imgs as $i => $src) $h .= '<figure><img src="' . e($src) . '" alt="' . e($cs['title'] . ' – снимка ' . ($i + 1)) . '" loading="lazy"></figure>';
             if ($imgs) $page['schema'][] = ['@type' => 'ImageGallery', 'name' => $cs['title'], 'image' => array_map('abs_url', $imgs)];

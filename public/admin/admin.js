@@ -109,6 +109,8 @@
         { key: 'text', label: 'Текст', type: 'textarea' },
         { key: 'author', label: 'Автор', type: 'text', half: true },
         { key: 'company', label: 'Компания / длъжност', type: 'text', half: true } ] },
+      { key: 'feedbackImages', label: 'Обратна връзка от клиента – скрийншоти на писма/съобщения (БЕЗ имена и фирми)', type: 'images' },
+      { key: 'feedbackText', label: 'Текстът от скрийншотите (за Google и незрящи посетители; без имена)', type: 'textarea', rows: 5 },
       { key: 'gallery', label: 'Галерия', type: 'images' },
     ]},
     services: { label: 'Услуги', titleKey: 'title', fields: [
