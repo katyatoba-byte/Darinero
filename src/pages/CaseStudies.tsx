@@ -1,13 +1,18 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { getIndustries, slugify } from '../industries';
 
 import { useContent } from '../content';
 import CoverImage from '../components/CoverImage';
 
 export default function CaseStudies() {
   const { caseStudies } = useContent();
-  const CASE_STUDIES = caseStudies.map(cs => ({ id: cs.id, title: cs.title, summary: cs.shortSummary || '', image: cs.cardImage || cs.image || '', client: cs.client || '' }));
+  const [params] = useSearchParams();
+  const industries = getIndustries(caseStudies);
+  const active = industries.find(i => i.slug === params.get('industriya')) || null;
+  const visible = active ? caseStudies.filter(cs => slugify(cs.industry || '') === active.slug) : caseStudies;
+  const CASE_STUDIES = visible.map(cs => ({ id: cs.id, title: cs.title, summary: cs.shortSummary || '', image: cs.cardImage || cs.image || '', client: cs.client || '' }));
   return (
     <div className="pt-32 pb-24 bg-offwhite min-h-screen">
       <div className="max-w-7xl mx-auto px-6">
@@ -22,6 +27,22 @@ export default function CaseStudies() {
             Реални истории за мащабни проекти, кратки срокове и безкомпромисно качество.
           </p>
         </motion.div>
+
+        {industries.length > 0 && (
+          <nav aria-label="Филтър по индустрия" className="mb-12 -mt-12">
+            <p className="text-xs uppercase tracking-widest font-bold text-navy/60 mb-4">Индустрия</p>
+            <ul className="flex flex-wrap gap-3">
+              <li>
+                <Link to="/case-studies" aria-current={!active ? 'page' : undefined} className={`inline-block px-4 py-2 text-sm border transition-colors ${!active ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-gray-200 hover:border-copper'}`}>Всички ({caseStudies.length})</Link>
+              </li>
+              {industries.map(ind => (
+                <li key={ind.slug}>
+                  <Link to={`/case-studies?industriya=${ind.slug}`} aria-current={active?.slug === ind.slug ? 'page' : undefined} className={`inline-block px-4 py-2 text-sm border transition-colors ${active?.slug === ind.slug ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-gray-200 hover:border-copper'}`}>{ind.name} ({ind.count})</Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
           {CASE_STUDIES.map((cs, idx) => (
