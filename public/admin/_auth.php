@@ -103,7 +103,7 @@ function user_find(string $id): ?array {
     return null;
 }
 
-const CRM_SECTIONS = ['dashboard', 'deals', 'orders', 'purchases', 'invoices', 'documents', 'clients'];
+const CRM_SECTIONS = ['dashboard', 'deals', 'orders', 'purchases', 'stock', 'invoices', 'documents', 'clients'];
 
 // Права: администраторите и потребителите без записани права имат пълен достъп.
 function user_perms(array $u): array {

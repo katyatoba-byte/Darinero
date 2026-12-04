@@ -28,6 +28,6 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 </header>
 <main id="app"><p class="muted">Зареждане…</p></main>
 <script>window.CSRF = <?= json_encode($csrf) ?>;</script>
-<script src="/admin/crm.js?v=9"></script>
+<script src="/admin/crm.js?v=10"></script>
 </body>
 </html>

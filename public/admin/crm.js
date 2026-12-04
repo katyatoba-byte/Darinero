@@ -81,14 +81,14 @@ const isRealClient = id => realClientIds().has(id);
 const app = $('#app');
 
 // ---------- права ----------
-const SECTIONS = [['dashboard', 'Табло'], ['deals', 'Сделки'], ['orders', 'Поръчки'], ['purchases', 'За поръчване'], ['invoices', 'Фактури'], ['documents', 'Документи'], ['clients', 'Клиенти']];
+const SECTIONS = [['dashboard', 'Табло'], ['deals', 'Сделки'], ['orders', 'Поръчки'], ['purchases', 'За поръчване'], ['stock', 'Склад'], ['invoices', 'Фактури'], ['documents', 'Документи'], ['clients', 'Клиенти']];
 const PERM = () => (ME && ME.perms) || { sections: {}, finance: false };
 const lvl = s => (PERM().sections || {})[s] || 'none';
 const canSee = s => lvl(s) !== 'none';
 const canEdit = s => lvl(s) === 'edit';
 const isAdmin = () => !!ME && ME.role === 'admin';
 let FIN = true, RO = false, DLG_SEC = '';
-const VIEW_SEC = { dashboard: 'dashboard', deals: 'deals', orders: 'orders', order: 'orders', purchases: 'purchases', invoices: 'invoices', documents: 'documents', clients: 'clients', client: 'clients', expenses: 'dashboard' };
+const VIEW_SEC = { dashboard: 'dashboard', deals: 'deals', orders: 'orders', order: 'orders', purchases: 'purchases', stock: 'stock', invoices: 'invoices', documents: 'documents', clients: 'clients', client: 'clients', expenses: 'dashboard' };
 function roify(root) {
   root.querySelectorAll('input, select, textarea').forEach(i => { if (!i.disabled && i.type !== 'search' && !i.closest('.tools, .period, .chips')) i.disabled = true; });
   root.querySelectorAll('button').forEach(b => { const t = (b.textContent || '').trim(); if (/^\+|^✕$|Изтрий|^Запази|Създай|^Поръчано$|^Получено$|^Качи$/.test(t) && !b.closest('.modal-head')) b.remove(); });
@@ -170,6 +170,7 @@ function renderView() {
   if (v === 'settings') return renderSettings();
   if (v === 'expenses') return renderExpenses();
   if (v === 'purchases') return renderPurchases();
+  if (v === 'stock') return renderStock();
   if (v === 'invoices') return renderInvoices();
   if (v === 'documents') return renderDocuments();
   return renderDashboard();
@@ -731,7 +732,11 @@ function renderOrder(id, fresh = null) {
     if (!p.title || !p.title.trim()) { toast('Въведете име на поръчката.'); return; }
     try {
       await ensureClient(p);
+      for (const k of p.components) { const it = k.stockId && byId('stock', k.stockId); if (!it) { if (k.stockId) k.stockId = ''; continue; }
+        if (!k.status || k.status === 'Предстои') k.status = 'На склад'; if (!k.supplier) k.supplier = it.supplier || 'Склад'; if (FIN && num(k.unitCost) === null && num(it.unitCost) !== null) k.unitCost = num(it.unitCost);
+        if (!String(k.note || '').includes('склад')) k.note = [k.note, 'от склада'].filter(Boolean).join('; '); }
       const saved = await saveRecord('projects', p, original);
+      await syncOrderStock(saved);
       await syncOrderContact(saved && saved.clientId ? Object.assign({}, saved, { contact: p.contact }) : p);
       dirty = null; removeSaveBar();
       toast('Поръчката е запазена.', 'ok');
@@ -782,7 +787,7 @@ function renderOrder(id, fresh = null) {
   const compBox = el('div');
   const suppliers = [...new Set(D.projects.flatMap(x => (x.components || []).map(k => k.supplier)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bg'));
   const drawComps = () => put(compBox, lineTable(p.components,
-    [['name', 'Компонент', 'text'], ['supplier', 'Доставчик', 'text', suppliers], ['qty', 'Брой', 'num'], ['unitCost', 'Покупна цена / бр.', 'num'], ['status', 'Статус', 'select', COMP_STATUSES], ['note', 'Фактура / бележка', 'text'], ['extra', 'Доп.', 'bool']].filter(c => FIN || c[0] !== 'unitCost'),
+    [['name', 'Компонент', 'text'], ['supplier', 'Доставчик', 'text', suppliers], ['qty', 'Брой', 'num'], ['unitCost', 'Покупна цена / бр.', 'num'], ['status', 'Статус', 'select', COMP_STATUSES], ['note', 'Фактура / бележка', 'text'], ...(D.stock && D.stock.length ? [['stockId', 'От склад', 'select', stockOpts]] : []), ['extra', 'Доп.', 'bool']].filter(c => FIN || c[0] !== 'unitCost'),
     FIN ? k => num(k.unitCost) === null ? null : (num(k.qty) || 0) * num(k.unitCost) : null, () => ({ cid: newCid(), name: '', supplier: '', qty: p.sales.length === 1 ? (num(p.sales[0].qty) || '') : '', unitCost: '', status: '', note: '' }), changed, drawComps, '+ Компонент / разход'));
   drawComps();
 
@@ -853,7 +858,7 @@ function lineTable(rows, cols, rowTotal, blank, changed, redraw, addLabel) {
       let input;
       const upd = v => { r[key] = v; if (tcell) tcell.textContent = totalCell(r); changed(); };
       if (type === 'bool') input = el('input', { type: 'checkbox', checked: !!r[key], onchange: e => upd(e.target.checked) });
-      else if (type === 'select') input = el('select', { onchange: e => upd(e.target.value) }, opts.map(o => el('option', { value: o, selected: o === (r[key] || '') }, o || '—')));
+      else if (type === 'select') { const os = typeof opts === 'function' ? opts() : opts; input = el('select', { onchange: e => upd(e.target.value) }, os.map(o => { const [v, l] = Array.isArray(o) ? o : [o, o]; return el('option', { value: v, selected: v === (r[key] || '') }, l || '—'); })); }
       else if (type === 'date') input = el('input', { type: 'date', value: isISO(r[key]) ? r[key] : '', oninput: e => upd(e.target.value) });
       else if (type === 'num') input = el('input', { inputmode: 'decimal', class: 'num', value: r[key] ?? '', oninput: e => { const n = num(e.target.value); upd(e.target.value.trim() === '' ? '' : (n ?? e.target.value)); } });
       else {
@@ -1399,7 +1404,7 @@ function renderInvoices() {
         return el('tr', { class: 'click', onclick: () => openInvoice(f) },
           el('td', { class: 'nowrap' }, fmtDate(f.date)),
           el('td', {}, el('div', { class: 'cell-title' }, f.supplier || '—', (D.documents || []).some(d => d.invoiceId === f.id) ? el('span', { title: 'Има прикачен файл' }, ' 📎') : null), el('div', { class: 'cell-sub' }, '№ ' + (f.number || '') + ' · ' + (f.lines || []).map(l => l.name).filter(Boolean).join(', '))),
-          el('td', {}, projs.map(pid => pid ? el('div', {}, el('a', { href: '#order/' + pid, onclick: e => e.stopPropagation() }, (byId('projects', pid) || {}).title || pid)) : el('div', { class: 'muted' }, 'Общ разход'))),
+          el('td', {}, projs.map(pid => pid === STOCK ? el('div', {}, el('a', { href: '#stock', onclick: e => e.stopPropagation() }, 'Склад')) : pid ? el('div', {}, el('a', { href: '#order/' + pid, onclick: e => e.stopPropagation() }, (byId('projects', pid) || {}).title || pid)) : el('div', { class: 'muted' }, 'Общ разход'))),
           el('td', { class: 'num' }, money(c.base)), el('td', { class: 'num muted' }, money(c.vat)), el('td', { class: 'num strong' }, money(c.total)),
           el('td', {}, f.paid ? el('span', { class: 'badge green' }, 'платена' + (f.paidDate ? ' ' + fmtDate(f.paidDate) : '')) : el('span', { class: 'badge amber' }, 'неплатена'), el('div', { class: 'cell-sub' }, f.paymentMethod || '')));
       }) : emptyRow(7, 'Още няма въведени фактури.')),
@@ -1417,7 +1422,7 @@ function openInvoice(inv, preset = {}) {
   const linesBox = el('div'), totalsBox = el('div', { class: 'inv-totals' });
   const projOpts = () => {
     const open = D.projects.filter(P_OPEN), done = D.projects.filter(p => !P_OPEN(p));
-    return [el('option', { value: '' }, 'Общ разход (не е за поръчка)'),
+    return [el('option', { value: '' }, 'Общ разход (не е за поръчка)'), el('option', { value: STOCK }, '→ Към склада (заприходи)'),
       el('optgroup', { label: 'Активни поръчки' }, open.map(p => el('option', { value: p.id }, p.title))),
       done.length ? el('optgroup', { label: 'Приключени' }, done.map(p => el('option', { value: p.id }, p.title))) : null];
   };
@@ -1426,7 +1431,7 @@ function openInvoice(inv, preset = {}) {
     put(linesBox, el('div', { class: 'table-wrap' }, el('table', { class: 'tbl lines inv-lines' },
       el('thead', {}, el('tr', {}, ['Стока / услуга', 'Брой', 'Цена без ДДС', 'Сума', 'За поръчка', 'Към кой компонент', ''].map((h, i) => el('th', { class: [1, 2, 3].includes(i) ? 'num' : '' }, h)))),
       el('tbody', {}, f.lines.map((l, i) => {
-        const p = l.projectId && byId('projects', l.projectId);
+        const p = l.projectId && l.projectId !== STOCK && byId('projects', l.projectId);
         const comps = p ? ensureCids(p).components.filter(k => !(l.createdComp && k.cid === l.compId) && (k.name || '').trim()) : [];
         const sumCell = el('td', { class: 'num total' }, money((num(l.qty) || 0) * (num(l.price) || 0)));
         const numIn = key => el('input', { inputmode: 'decimal', class: 'num', value: l[key] ?? '', oninput: e => { const n = num(e.target.value); l[key] = e.target.value.trim() === '' ? '' : (n ?? e.target.value); sumCell.textContent = money((num(l.qty) || 0) * (num(l.price) || 0)); drawTotals(); } });
@@ -1434,7 +1439,9 @@ function openInvoice(inv, preset = {}) {
         projSel.value = l.projectId || '';
         const compSel = p ? el('select', { onchange: e => { l.compId = e.target.value; l.createdComp = false; const k = comps.find(x => x.cid === l.compId); if (k && !l.name) { l.name = k.name; if (!l.qty) l.qty = k.qty; drawLines(); } } },
           el('option', { value: 'new', selected: l.createdComp || l.compId === 'new' || !l.compId }, '➕ Допълнителен разход (нов ред)'),
-          comps.map(k => el('option', { value: k.cid, selected: !l.createdComp && k.cid === l.compId }, `${k.name} (${k.qty ?? '?'} бр.${num(k.unitCost) === null ? ', без цена' : ''})`))) : el('span', { class: 'muted small' }, '—');
+          comps.map(k => el('option', { value: k.cid, selected: !l.createdComp && k.cid === l.compId }, `${k.name} (${k.qty ?? '?'} бр.${num(k.unitCost) === null ? ', без цена' : ''})`)))
+          : l.projectId === STOCK ? el('select', { onchange: e => { l.stockId = e.target.value; } }, el('option', { value: '' }, '➕ Нов артикул (с това име)'), stockOpts().slice(1).map(([v, t]) => el('option', { value: v, selected: v === l.stockId }, t)))
+          : el('span', { class: 'muted small' }, '—');
         return el('tr', {},
           el('td', {}, el('input', { value: l.name || '', placeholder: 'напр. Ръчен палетен стреч', oninput: e => { l.name = e.target.value; } })),
           el('td', { class: 'num' }, numIn('qty')), el('td', { class: 'num' }, numIn('price')), sumCell,
@@ -1465,7 +1472,7 @@ function openInvoice(inv, preset = {}) {
       await applyInvoice(f, original);
       const saved = await saveRecord('invoices', f, original);
       close();
-      const pids = [...new Set(saved.lines.map(l => l.projectId).filter(Boolean))];
+      const pids = [...new Set(saved.lines.map(l => l.projectId).filter(x => x && x !== STOCK))];
       toast(pids.length ? 'Фактурата е въведена и разходът е добавен към поръчката.' : 'Фактурата е въведена като общ разход.', 'ok');
       render();
     } catch { /* toast shown */ }
@@ -1498,7 +1505,7 @@ async function applyInvoice(f, prev) {
   if (prev) for (const l of prev.lines || []) if (l.projectId && l.createdComp) { const dr = draftOf(l.projectId); if (dr) dr.components = dr.components.filter(k => k.cid !== l.compId); }
   const ref = `Ф-ра ${f.number || ''} от ${fmtDate(f.date)} (${f.supplier || ''})`;
   for (const l of f.lines || []) {
-    if (!l.projectId) { l.compId = ''; l.createdComp = false; continue; }
+    if (!l.projectId || l.projectId === STOCK) { l.compId = ''; l.createdComp = false; continue; }
     const dr = draftOf(l.projectId);
     if (!dr) continue;
     const k = l.compId && l.compId !== 'new' && !l.createdComp ? dr.components.find(x => x.cid === l.compId) : null;
@@ -1515,6 +1522,224 @@ async function applyInvoice(f, prev) {
     }
   }
   for (const { orig, dr } of touched.values()) await saveRecord('projects', dr, orig);
+  await applyInvoiceStock(f, prev);
+}
+
+
+// =====================================================================
+// СКЛАД – наличности, приход (от фактури / ръчно), изписване (по поръчки)
+// =====================================================================
+const STOCK = '@stock';
+const MOVE_KINDS = [['in', 'Приход'], ['out', 'Изписване'], ['adj', 'Корекция (±)']];
+const moveQty = m => { const q = num(m.qty) || 0; return m.kind === 'out' ? -Math.abs(q) : m.kind === 'in' ? Math.abs(q) : q; };
+const stockQty = it => (it.moves || []).reduce((a, m) => a + moveQty(m), 0);
+const newMid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const stockLabel = it => `${it.title || '—'} (${nf0.format(stockQty(it))} ${it.unit || 'бр.'})`;
+const stockOpts = () => [['', '—'], ...(D.stock || []).slice().sort((a, b) => String(a.title || '').localeCompare(String(b.title || ''), 'bg')).map(it => [it.id, stockLabel(it)])];
+const invKey = f => f && (f.supplier || f.number) ? 'inv:' + norm(f.supplier) + '|' + String(f.number || '').trim() : '';
+const lastMove = it => (it.moves || []).map(m => m.date).filter(isISO).sort().pop() || '';
+
+// Поръчка → изписване от склада за компонентите с избран складов артикул.
+async function syncOrderStock(p) {
+  if (!Array.isArray(D.stock) || !p || !p.id) return;
+  const want = p.status === 'Отказана' ? [] : (p.components || []).filter(k => k.stockId && byId('stock', k.stockId));
+  for (const it of D.stock) {
+    const mine = want.filter(k => k.stockId === it.id);
+    const had = (it.moves || []).filter(m => m.src === 'order' && m.projectId === p.id);
+    if (!mine.length && !had.length) continue;
+    const dr = clone(it);
+    dr.moves = (dr.moves || []).filter(m => !(m.src === 'order' && m.projectId === p.id));
+    for (const k of mine) dr.moves.push({ mid: 'o-' + p.id + '-' + k.cid, kind: 'out', qty: Math.abs(num(k.qty) || 0), date: (had.find(m => m.cid === k.cid) || {}).date || p.deliveryDate || p.orderDate || todayISO(), src: 'order', projectId: p.id, cid: k.cid, ref: (p.title || '') + ' – ' + (k.name || '') });
+    if (JSON.stringify(dr.moves) === JSON.stringify(it.moves || [])) continue;
+    try { await saveRecord('stock', dr, it); } catch { /* toast shown */ }
+  }
+}
+
+// Фактура → приход в склада за редовете с „Към склада“.
+async function applyInvoiceStock(f, prev) {
+  if (!Array.isArray(D.stock)) D.stock = [];
+  const keys = new Set([invKey(f), invKey(prev)].filter(Boolean));
+  const lines = (f.lines || []).filter(l => l.projectId === STOCK);
+  const touched = new Map();
+  const draftOf = it => { if (!touched.has(it.id)) touched.set(it.id, { orig: it, dr: clone(it) }); return touched.get(it.id).dr; };
+  for (const it of D.stock) if ((it.moves || []).some(m => m.src === 'inv' && keys.has(m.inv))) { const dr = draftOf(it); dr.moves = dr.moves.filter(m => !(m.src === 'inv' && keys.has(m.inv))); }
+  const ref = `Ф-ра ${f.number || ''} от ${fmtDate(f.date)} (${f.supplier || ''})`;
+  for (const l of lines) {
+    let it = l.stockId && byId('stock', l.stockId);
+    const move = { mid: newMid(), kind: 'in', qty: Math.abs(num(l.qty) || 0), date: f.date || todayISO(), src: 'inv', inv: invKey(f), ref, price: num(l.price) };
+    if (!it) {
+      const saved = await saveRecord('stock', { title: (l.name || '').trim(), unit: 'бр.', supplier: f.supplier || '', unitCost: num(l.price) ?? '', minQty: '', moves: [move] }, null);
+      l.stockId = saved.id; continue;
+    }
+    const dr = draftOf(it);
+    dr.moves = dr.moves || [];
+    dr.moves.push(move);
+    if (num(l.price) !== null) dr.unitCost = num(l.price);
+    if (!dr.supplier) dr.supplier = f.supplier || '';
+  }
+  for (const { orig, dr } of touched.values()) await saveRecord('stock', dr, orig);
+}
+
+// Компоненти от доставени/приключени поръчки без фактура или без „Получено“.
+function stockAudit() {
+  const invLinked = new Set((D.invoices || []).flatMap(f => (f.lines || []).filter(l => l.projectId && l.compId).map(l => l.projectId + '|' + l.compId)));
+  const rows = [];
+  for (const p of D.projects.filter(x => P_SHIPPED.includes(x.status))) (p.components || []).forEach((k, i) => {
+    if (!(k.name || '').trim() || k.noInv) return;
+    const qty = num(k.qty) || 0, cost = num(k.unitCost);
+    if (!qty || cost === 0) return;
+    const reasons = [];
+    const hasInv = invLinked.has(p.id + '|' + k.cid) || /ф-ра|фактура|№\s*\d|\d{4,}/i.test(String(k.note || '')) || !!k.stockId;
+    if (!hasInv) reasons.push('няма фактура');
+    if (!['Получено', 'На склад'].includes(k.status || '')) reasons.push(k.status ? 'статус „' + k.status + '“' : 'без статус');
+    if (reasons.length) rows.push({ p, k, i, reasons });
+  });
+  return rows;
+}
+async function patchComp(p, i, patch, after) {
+  const draft = ensureCids(clone(p));
+  Object.assign(draft.components[i], patch);
+  try { await saveRecord('projects', draft, p); toast(`„${draft.components[i].name}“ е обновен.`, 'ok'); } catch { /* toast shown */ }
+  after();
+}
+
+function renderStock() {
+  if (!Array.isArray(D.stock)) D.stock = [];
+  const q = norm(ui.q);
+  const all = D.stock.map(it => ({ it, qty: stockQty(it) }));
+  const list = all.filter(({ it, qty }) => (ui.stockZero || Math.abs(qty) > 0.0001 || !(it.moves || []).length) && (!q || norm([it.title, it.supplier, it.location, it.notes].join(' ')).includes(q)))
+    .sort((a, b) => String(a.it.title || '').localeCompare(String(b.it.title || ''), 'bg'));
+  const value = all.reduce((a, { it, qty }) => a + (qty > 0 ? qty * (num(it.unitCost) || 0) : 0), 0);
+  const low = all.filter(({ it, qty }) => num(it.minQty) !== null && qty < num(it.minQty));
+  const neg = all.filter(({ qty }) => qty < -0.0001);
+  const audit = stockAudit();
+  const k = (label, v, sub, cls = '') => el('div', { class: 'kpi ' + cls }, el('div', { class: 'kpi-label' }, label), el('div', { class: 'kpi-value' }, v), sub ? el('div', { class: 'kpi-sub' }, sub) : null);
+  const moves = D.stock.flatMap(it => (it.moves || []).map(m => ({ it, m }))).sort((a, b) => String(b.m.date || '').localeCompare(String(a.m.date || ''))).slice(0, 40);
+  const ed = canEdit('stock');
+  put(app,
+    el('div', { class: 'page-head' }, el('h1', {}, 'Склад'),
+      el('div', { class: 'tools' },
+        el('input', { type: 'search', class: 'search', placeholder: 'Артикул, доставчик, място…', value: ui.q, oninput: e => { ui.q = e.target.value; clearTimeout(renderStock.t); renderStock.t = setTimeout(() => { renderStock(); const s = $('.search'); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }, 250); } }),
+        el('label', { class: 'inline-check' }, el('input', { type: 'checkbox', checked: !!ui.stockZero, onchange: e => { ui.stockZero = e.target.checked; renderStock(); } }), ' и изчерпаните'),
+        ed ? el('button', { class: 'secondary', onclick: () => openStockMove(null) }, '+ Движение') : null,
+        ed ? el('button', { class: 'primary', onclick: () => openStockItem(null) }, '+ Нов артикул') : null)),
+    el('div', { class: 'kpis' },
+      k('Артикули в наличност', String(all.filter(x => x.qty > 0.0001).length), all.length + ' артикула общо', 'accent'),
+      FIN ? k('Стойност на склада', money0(value), 'по последна покупна цена') : null,
+      k('Под минимума', String(low.length), low.length ? low.map(x => x.it.title).slice(0, 3).join(', ') : 'няма', low.length ? '' : ''),
+      k('За проверка', String(audit.length + neg.length), `${audit.length} компонента от приключени поръчки` + (neg.length ? ` · ${neg.length} с отрицателна наличност` : ''))),
+    el('p', { class: 'muted small' }, 'Приход: въведете фактура от доставчик и за реда изберете „→ Към склада“, или добавете движение ръчно (напр. остатък от поръчка). Изписване: в поръчката, на реда на компонента изберете артикула в колона „От склад“ – при запис количеството се изписва автоматично.'),
+    el('section', { class: 'card' }, el('h3', {}, 'Наличности'), el('div', { class: 'table-wrap' }, el('table', { class: 'tbl' },
+      el('thead', {}, el('tr', {}, ['Артикул', 'Наличност', 'Мин.', 'Цена / бр.', 'Стойност', 'Последно движение'].map((h, i) => FIN || ![3, 4].includes(i) ? el('th', { class: [1, 2, 3, 4].includes(i) ? 'num' : '' }, h) : null))),
+      el('tbody', {}, list.length ? list.map(({ it, qty }) => el('tr', { class: 'click', onclick: () => openStockItem(it) },
+        el('td', {}, el('div', { class: 'cell-title' }, it.title || '—'), el('div', { class: 'cell-sub' }, [it.supplier, it.location].filter(Boolean).join(' · '))),
+        el('td', { class: 'num strong ' + (qty < 0 || (num(it.minQty) !== null && qty < num(it.minQty)) ? 'bad' : '') }, nf0.format(qty) + ' ' + (it.unit || 'бр.')),
+        el('td', { class: 'num muted' }, num(it.minQty) === null ? '' : nf0.format(num(it.minQty))),
+        FIN ? el('td', { class: 'num' }, num(it.unitCost) === null ? el('span', { class: 'muted' }, '—') : money(num(it.unitCost))) : null,
+        FIN ? el('td', { class: 'num' }, num(it.unitCost) === null || qty <= 0 ? '' : money(qty * num(it.unitCost))) : null,
+        el('td', { class: 'nowrap muted' }, fmtDate(lastMove(it)))))
+        : emptyRow(FIN ? 6 : 4, D.stock.length ? 'Няма артикули по този филтър.' : 'Складът е празен. Добавете артикул или въведете фактура с ред „→ Към склада“.'))))),
+    audit.length ? el('section', { class: 'card' }, el('h3', {}, 'Доставени поръчки – компоненти без фактура / без „Получено“'),
+      el('p', { class: 'muted small' }, 'Всеки компонент на доставена поръчка трябва да е заприходен по фактура. „Получено“ сменя статуса; „Без фактура – ОК“ маркира покупки в брой или собствен труд, за да не излизат повече тук.'),
+      el('div', { class: 'table-wrap' }, el('table', { class: 'tbl' },
+        el('thead', {}, el('tr', {}, ['Поръчка', 'Компонент', 'Брой', 'Бележка', 'Липсва', ''].map((h, i) => el('th', { class: i === 2 ? 'num' : '' }, h)))),
+        el('tbody', {}, audit.map(({ p, k, i, reasons }) => el('tr', {},
+          el('td', {}, el('a', { href: '#order/' + p.id }, p.title)),
+          el('td', {}, el('div', { class: 'cell-title' }, k.name), el('div', { class: 'cell-sub' }, k.supplier || '')),
+          el('td', { class: 'num' }, k.qty ?? ''),
+          el('td', { class: 'small muted' }, k.note || ''),
+          el('td', {}, reasons.map(r => el('span', { class: 'badge amber', style: 'margin-right:4px' }, r))),
+          el('td', { class: 'num nowrap' },
+            canEdit('orders') && !['Получено', 'На склад'].includes(k.status || '') ? el('button', { class: 'ghost sm', onclick: () => patchComp(p, i, { status: 'Получено' }, renderStock) }, 'Получено') : null, ' ',
+            canEdit('orders') && reasons.includes('няма фактура') ? el('button', { class: 'ghost sm', onclick: () => patchComp(p, i, { noInv: true, status: k.status || 'Получено' }, renderStock) }, 'Без фактура – ОК') : null))))))) : null,
+    el('section', { class: 'card' }, el('h3', {}, 'Последни движения'), el('div', { class: 'table-wrap' }, el('table', { class: 'tbl' },
+      el('thead', {}, el('tr', {}, ['Дата', 'Артикул', 'Движение', 'Количество', 'Основание'].map((h, i) => el('th', { class: i === 3 ? 'num' : '' }, h)))),
+      el('tbody', {}, moves.length ? moves.map(({ it, m }) => el('tr', { class: 'click', onclick: () => openStockItem(it) },
+        el('td', { class: 'nowrap' }, fmtDate(m.date)), el('td', {}, it.title),
+        el('td', {}, (MOVE_KINDS.find(x => x[0] === m.kind) || [, '—'])[1]),
+        el('td', { class: 'num strong ' + (moveQty(m) < 0 ? 'bad' : 'good') }, (moveQty(m) > 0 ? '+' : '') + nf0.format(moveQty(m))),
+        el('td', {}, m.projectId && byId('projects', m.projectId) ? el('a', { href: '#order/' + m.projectId, onclick: e => e.stopPropagation() }, m.ref || byId('projects', m.projectId).title) : (m.ref || '')))) : emptyRow(5, 'Още няма движения.'))))));
+}
+
+function moveRows(it, redraw) {
+  const projSel = m => { const s = el('select', { onchange: e => { m.projectId = e.target.value; } }, el('option', { value: '' }, '—'), D.projects.slice().sort((a, b) => String(pDate(b)).localeCompare(String(pDate(a)))).map(p => el('option', { value: p.id }, p.title))); s.value = m.projectId || ''; return s; };
+  return el('div', { class: 'table-wrap' }, el('table', { class: 'tbl lines' },
+    el('thead', {}, el('tr', {}, ['Дата', 'Движение', 'Количество', 'Основание (фактура, протокол…)', 'Поръчка', ''].map((h, i) => el('th', { class: i === 2 ? 'num' : '' }, h)))),
+    el('tbody', {}, (it.moves || []).map((m, i) => {
+      const auto = m.src === 'order' || m.src === 'inv';
+      return el('tr', { title: auto ? (m.src === 'order' ? 'Изписано автоматично от поръчката – променя се от самата поръчка' : 'Заприходено от фактура – променя се от фактурата') : '' },
+        el('td', {}, el('input', { type: 'date', value: isISO(m.date) ? m.date : '', disabled: auto, oninput: e => { m.date = e.target.value; } })),
+        el('td', {}, el('select', { disabled: auto, onchange: e => { m.kind = e.target.value; redraw(); } }, MOVE_KINDS.map(([v, l]) => el('option', { value: v, selected: m.kind === v }, l)))),
+        el('td', { class: 'num' }, el('input', { class: 'num', inputmode: 'decimal', value: m.qty ?? '', disabled: auto, oninput: e => { m.qty = num(e.target.value) ?? e.target.value; } })),
+        el('td', {}, el('input', { value: m.ref || '', disabled: auto, oninput: e => { m.ref = e.target.value; } })),
+        el('td', {}, auto ? (m.projectId ? el('a', { href: '#order/' + m.projectId }, (byId('projects', m.projectId) || {}).title || m.projectId) : el('span', { class: 'muted small' }, 'фактура')) : projSel(m)),
+        el('td', { class: 'row-x' }, auto ? null : el('button', { class: 'ghost sm', onclick: () => { it.moves.splice(i, 1); redraw(); } }, '✕')));
+    })),
+    el('tfoot', {}, el('tr', {}, el('td', { colspan: 6 }, el('button', { class: 'ghost sm', onclick: () => { it.moves.push({ mid: newMid(), kind: 'in', qty: '', date: todayISO(), ref: '', projectId: '' }); redraw(); } }, '+ Движение'))))));
+}
+
+function openStockItem(item) {
+  const it = item ? clone(item) : { title: '', unit: 'бр.', supplier: '', unitCost: '', minQty: '', location: 'Котовск 12, Русе', notes: '', moves: [] };
+  it.moves = it.moves || [];
+  const dlg = el('dialog', { class: 'modal wide' });
+  const close = () => { dlg.close(); dlg.remove(); };
+  const movesBox = el('div'), qtyBox = el('div', { class: 'inv-totals' });
+  const draw = () => { put(movesBox, moveRows(it, draw)); put(qtyBox, el('span', {}, 'Наличност: ', el('strong', {}, nf0.format(stockQty(it)) + ' ' + (it.unit || 'бр.')))); };
+  draw();
+  const head = grid([
+    { key: 'title', label: 'Артикул', half: true },
+    { key: 'unit', label: 'Мярка', half: true },
+    { key: 'supplier', label: 'Доставчик', list: knownSuppliers(), half: true },
+    FIN ? { key: 'unitCost', label: 'Покупна цена / бр. (без ДДС)', type: 'money', half: true } : null,
+    { key: 'minQty', label: 'Минимална наличност', type: 'number', half: true },
+    { key: 'location', label: 'Място', half: true },
+    { key: 'notes', label: 'Бележка', type: 'textarea', rows: 2 },
+  ].filter(Boolean), it, () => {});
+  const save = async () => {
+    if (!(it.title || '').trim()) { toast('Въведете име на артикула.'); return; }
+    it.moves = it.moves.filter(m => m.src || num(m.qty));
+    try { await saveRecord('stock', it, item); close(); toast('Артикулът е запазен.', 'ok'); render(); } catch { /* toast shown */ }
+  };
+  const used = item && D.projects.some(p => (p.components || []).some(k => k.stockId === item.id));
+  put(dlg,
+    el('div', { class: 'modal-head' }, el('h2', {}, item ? item.title : 'Нов складов артикул'), el('button', { class: 'ghost sm', onclick: close }, '✕')),
+    el('div', { class: 'modal-body' }, head, el('h4', {}, 'Движения'),
+      el('p', { class: 'muted small' }, 'Приход – влиза в склада; Изписване – излиза (за поръчка, мостра, брак); Корекция – след преброяване, с + или −. Движенията от фактури и поръчки се управляват оттам.'),
+      movesBox, qtyBox),
+    el('div', { class: 'modal-foot' },
+      item && !used && !(item.moves || []).some(m => m.src) ? el('button', { class: 'ghost danger', onclick: async () => { if (!confirm('Да изтрия ли артикула?')) return; try { await deleteRecord('stock', item.id); close(); render(); } catch (err) { toast(err.message); } } }, 'Изтрий') : null,
+      el('span', { class: 'spacer' }),
+      el('button', { class: 'ghost', onclick: close }, 'Откажи'),
+      el('button', { class: 'primary', onclick: save }, 'Запази')));
+  document.body.append(dlg);
+  dlg.showModal();
+}
+
+function openStockMove() {
+  if (!D.stock.length) { openStockItem(null); return; }
+  const m = { mid: newMid(), kind: 'in', qty: '', date: todayISO(), ref: '', projectId: '' };
+  let itemId = '';
+  const dlg = el('dialog', { class: 'modal' });
+  const close = () => { dlg.close(); dlg.remove(); };
+  const sel = el('select', { onchange: e => { itemId = e.target.value; } }, stockOpts().map(([v, l]) => el('option', { value: v }, l)));
+  const tmp = { moves: [m] };
+  const box = el('div');
+  const draw = () => put(box, moveRows(tmp, draw));
+  draw();
+  put(dlg,
+    el('div', { class: 'modal-head' }, el('h2', {}, 'Складово движение'), el('button', { class: 'ghost sm', onclick: close }, '✕')),
+    el('div', { class: 'modal-body' }, el('label', { class: 'field' }, el('span', {}, 'Артикул'), sel), box),
+    el('div', { class: 'modal-foot' }, el('span', { class: 'spacer' }), el('button', { class: 'ghost', onclick: close }, 'Откажи'),
+      el('button', { class: 'primary', onclick: async () => {
+        const it = byId('stock', itemId);
+        if (!it) { toast('Изберете артикул.'); return; }
+        const ms = tmp.moves.filter(x => num(x.qty));
+        if (!ms.length) { toast('Въведете количество.'); return; }
+        const dr = clone(it); dr.moves = [...(dr.moves || []), ...ms];
+        try { await saveRecord('stock', dr, it); close(); toast('Движението е записано.', 'ok'); render(); } catch { /* toast shown */ }
+      } }, 'Запиши')));
+  document.body.append(dlg);
+  dlg.showModal();
 }
 
 
@@ -1533,6 +1758,7 @@ async function boot() {
     if (!Array.isArray(D.invoices)) D.invoices = [];
     if (!Array.isArray(D.documents)) D.documents = [];
     if (!Array.isArray(D.expenses)) D.expenses = [];
+    if (!Array.isArray(D.stock)) D.stock = [];
     parseHash(); render();
   } catch (err) { put(app, el('p', { class: 'error' }, 'Неуспешно зареждане: ' + err.message)); }
 }

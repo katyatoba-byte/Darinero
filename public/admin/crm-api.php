@@ -9,8 +9,8 @@ if (!check_csrf($_SERVER['HTTP_X_CSRF'] ?? '')) json_response(['ok' => false, 'e
 
 ensure_data_dirs();
 define('CRM_FILE', DATA_DIR . '/crm.json');
-const CRM_TYPES = ['clients' => 'C', 'deals' => 'D', 'projects' => 'P', 'invoices' => 'F', 'documents' => 'X', 'expenses' => 'E'];
-const CRM_LABELS = ['clients' => 'клиент', 'deals' => 'сделка', 'projects' => 'поръчка', 'invoices' => 'фактура', 'expenses' => 'разход'];
+const CRM_TYPES = ['clients' => 'C', 'deals' => 'D', 'projects' => 'P', 'invoices' => 'F', 'documents' => 'X', 'expenses' => 'E', 'stock' => 'S'];
+const CRM_LABELS = ['clients' => 'клиент', 'deals' => 'сделка', 'projects' => 'поръчка', 'invoices' => 'фактура', 'expenses' => 'разход', 'stock' => 'складов артикул'];
 
 $me = current_user();
 $PERM = $me['perms'] ?? ['sections' => [], 'finance' => false, 'delete' => false, 'ownOnly' => false, 'site' => false];
@@ -90,6 +90,8 @@ function strip_rec(string $type, array $r): array {
         $r['payments'] = [];
     } elseif ($type === 'deals') {
         unset($r['value']);
+    } elseif ($type === 'stock') {
+        unset($r['unitCost']);
     }
     return $r;
 }
@@ -101,6 +103,7 @@ function crm_for_me(array $d): array {
     if (!can_view('deals')) $d['deals'] = [];
     if (!can_view('invoices') || !has_fin()) $d['invoices'] = [];
     if (!can_view('documents')) $d['documents'] = [];
+    if (!(can_view('stock') || can_view('orders'))) $d['stock'] = [];
     if (own_only()) {
         $d['projects'] = array_values(array_filter($d['projects'], 'is_own'));
         $d['deals'] = array_values(array_filter($d['deals'], 'is_own'));
@@ -111,7 +114,7 @@ function crm_for_me(array $d): array {
         $d['documents'] = array_values(array_filter($d['documents'], fn($x) => !in_array($x['kind'] ?? '', FIN_DOC_KINDS, true)));
         $d['log'] = array_values(array_filter($d['log'], fn($l) => ($l['type'] ?? '') !== 'invoices'));
     }
-    foreach (['projects', 'deals'] as $t) $d[$t] = array_map(fn($r) => strip_rec($t, $r), $d[$t]);
+    foreach (['projects', 'deals', 'stock'] as $t) $d[$t] = array_map(fn($r) => strip_rec($t, $r), $d[$t]);
     if (!can_view('clients')) $d['clients'] = array_map(fn($c) => ['id' => $c['id'] ?? '', 'company' => $c['company'] ?? ''], $d['clients']);
     return $d;
 }
@@ -156,6 +159,12 @@ function save_guard(string $type, array $rec, ?array $old): array {
             return $old;
         }
         deny();
+    }
+    if ($type === 'stock') {
+        // поръчките изписват от склада, затова и редакторите на поръчки могат да записват движения
+        if (!can_edit('stock') && !can_edit('orders')) deny();
+        if (!has_fin()) { if ($old && array_key_exists('unitCost', $old)) $rec['unitCost'] = $old['unitCost']; else unset($rec['unitCost']); }
+        return $rec;
     }
     $sec = ['clients' => 'clients', 'deals' => 'deals', 'invoices' => 'invoices', 'documents' => 'documents'][$type];
     if (!can_edit($sec) || ($type === 'invoices' && !has_fin())) deny();
@@ -220,7 +229,7 @@ switch ($action) {
         foreach ($d[$type] as $i => $r) {
             if (($r['id'] ?? '') !== $id) continue;
             if (!is_admin()) {
-                $sec = ['clients' => 'clients', 'deals' => 'deals', 'projects' => 'orders', 'invoices' => 'invoices', 'documents' => 'documents', 'expenses' => 'dashboard'][$type];
+                $sec = ['clients' => 'clients', 'deals' => 'deals', 'projects' => 'orders', 'invoices' => 'invoices', 'documents' => 'documents', 'expenses' => 'dashboard', 'stock' => 'stock'][$type];
                 if (empty($PERM['delete']) || !can_edit($sec)) { crm_unlock($fp); deny('Нямате право да изтривате.'); }
                 if (own_only() && in_array($type, ['projects', 'deals'], true) && !is_own($r)) { crm_unlock($fp); deny('Можете да изтривате само своите записи.'); }
                 if ($type === 'documents' && !has_fin() && in_array($r['kind'] ?? '', FIN_DOC_KINDS, true)) { crm_unlock($fp); deny(); }
