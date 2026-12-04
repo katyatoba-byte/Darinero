@@ -104,6 +104,7 @@ export interface Resource {
   relatedThemes?: string[];
   relatedCaseStudies?: string[];
   faqs?: { question: string; answer: string }[];
+  showCalculator?: boolean;
 }
 
 export interface SiteContent {

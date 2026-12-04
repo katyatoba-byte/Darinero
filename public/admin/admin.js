@@ -167,6 +167,7 @@
       { key: 'seoTitle', label: 'Заглавие за Google (ако е празно – заглавието)', type: 'text' },
       { key: 'metaDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 2 },
       { key: 'answer', label: 'Кратък отговор (2–3 изречения, най-отгоре)', type: 'textarea', rows: 3 },
+      { key: 'showCalculator', label: 'Покажи калкулатора за бюджет', type: 'bool', half: true },
       { key: 'sections', label: 'Секции (празен ред = нов абзац, ред с „- “ = точка от списък)', type: 'array', titleKey: 'heading', fields: [
         { key: 'heading', label: 'Заглавие на секцията', type: 'text' },
         { key: 'text', label: 'Текст', type: 'textarea', rows: 8 },
@@ -520,7 +521,7 @@
     try { list = (await api('inquiries')).inquiries; } catch (err) { app.append(el('p', { class: 'error' }, err.message)); return; }
     if (current !== 'inquiries') return;
     const open = list.filter(i => !i.handled).length;
-    const labels = { source: 'Източник', company: 'Компания', email: 'Имейл', phone: 'Телефон', employees: 'Брой служители', occasion: 'Повод', quantity: 'Брой подаръци', budget: 'Бюджет', deliveryDate: 'Дата за доставка', lookingFor: 'Какво търсят', catalog: 'Каталог', product: 'Продукт', configuration: 'Конфигурация', message: 'Съобщение', page: 'Страница', utm_source: 'UTM източник', utm_campaign: 'UTM кампания' };
+    const labels = { source: 'Източник', company: 'Компания', email: 'Имейл', phone: 'Телефон', employees: 'Брой служители', occasion: 'Повод', quantity: 'Брой подаръци', budget: 'Бюджет', deliveryDate: 'Дата за доставка', lookingFor: 'Какво търсят', catalog: 'Каталог', product: 'Продукт', configuration: 'Конфигурация', personalization: 'Персонализация', message: 'Съобщение', page: 'Страница', referrer: 'Дошъл от', landing: 'Първа страница', utm_source: 'UTM източник', utm_medium: 'UTM канал', utm_campaign: 'UTM кампания', utm_term: 'UTM ключова дума', utm_content: 'UTM съдържание' };
     const STATUSES = ['Ново', 'Изпратена оферта', 'Поръчка', 'Отказ', 'Спам'];
     const statusOf = q => q.status || (q.handled ? 'Изпратена оферта' : 'Ново');
     const csv = () => {

@@ -17,6 +17,7 @@ export interface InquiryPayload {
   lookingFor?: string;
   catalog?: string;
   occasionSlug?: string;
+  personalization?: string;
   consent?: boolean;
   confirm?: boolean; // send a confirmation e-mail to the client
   website?: string; // honeypot – must stay empty

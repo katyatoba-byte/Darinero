@@ -176,7 +176,7 @@ const QuickOrder: React.FC<QuickOrderProps> = ({ product, onInquiry }) => {
               Поръчай сега
             </button>
             <p className="text-[10px] text-center text-charcoal/40 uppercase tracking-widest">
-              Индивидуална оферта и визуализация до 24 часа
+              Индивидуална оферта до 1 работен ден
             </p>
           </div>
         </div>

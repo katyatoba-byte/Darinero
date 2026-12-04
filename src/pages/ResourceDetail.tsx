@@ -6,6 +6,7 @@ import CoverImage from '../components/CoverImage';
 import { RichText, SimpleTable } from '../components/RichText';
 import { useContent } from '../content';
 import { formatDate } from './Resources';
+import BudgetCalculator from '../components/BudgetCalculator';
 
 const ResourceDetail = () => {
   const { id } = useParams();
@@ -86,6 +87,12 @@ const ResourceDetail = () => {
               ))}
             </div>
           </div>
+        </section>
+      )}
+
+      {r.showCalculator && (
+        <section className="section-padding bg-white">
+          <div className="max-w-3xl mx-auto"><BudgetCalculator /></div>
         </section>
       )}
 

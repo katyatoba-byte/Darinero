@@ -8,7 +8,7 @@ import ProductCustomizer from '../components/ProductCustomizer';
 import QuickOrder from '../components/QuickOrder';
 import ProductFacts from '../components/ProductFacts';
 import { Item } from '../types';
-import { submitInquiry } from '../inquiry';
+import { OfferForm, quantityBucket } from '../components/LeadForms';
 
 const ProductDetail = () => {
   const { products: PRODUCTS, categories: CATEGORIES, settings, caseStudies } = useContent();
@@ -19,10 +19,6 @@ const ProductDetail = () => {
   const [currentConfig, setCurrentConfig] = useState<{ items: Item[], quantity: number } | null>(null);
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [form, setForm] = useState({ name: '', company: '', email: '', phone: '', message: '', website: '' });
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState(false);
-  const [formError, setFormError] = useState('');
 
   if (!product) return (
     <div className="pt-32 pb-24 min-h-screen flex items-center justify-center text-center">
@@ -32,22 +28,6 @@ const ProductDetail = () => {
       </div>
     </div>
   );
-
-  const update = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-    setForm(f => ({ ...f, [key]: e.target.value }));
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFormError('');
-    setSending(true);
-    const configuration = currentConfig
-      ? `${currentConfig.items.map(i => i.name).join(', ')} | Количество: ${currentConfig.quantity} бр.`
-      : '';
-    const res = await submitInquiry({ source: 'Продуктова страница', product: product.title, configuration, ...form });
-    setSending(false);
-    if (res.ok) { setSent(true); setForm({ name: '', company: '', email: '', phone: '', message: '', website: '' }); }
-    else setFormError(res.error || '');
-  };
 
   // General FAQs, with quantity and lead-time answers taken from this product's own fields.
   const minN = parseInt(((product.minQuantity || '').match(/\d+/) || ['0'])[0], 10);
@@ -283,64 +263,18 @@ const ProductDetail = () => {
       <section id="inquiry-section" className="section-padding bg-white">
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl mb-6">Изпратете вашето запитване</h2>
+            <h2 className="text-4xl md:text-5xl mb-6">Получете персонална оферта</h2>
             <p className="text-charcoal font-light text-lg">
-              Кажете ни: бюджет, брой и дали искате брандиране – ние ще предложим решение.
+              Подаръкът, който разглеждате, вече е избран. Добавете количество, бюджет и дата – отговаряме до 1 работен ден.
             </p>
           </div>
 
-          {sent ? (
-            <div className="p-12 bg-offwhite border border-navy/5 text-center space-y-4">
-              <h3 className="text-3xl font-serif text-navy">Благодарим ви!</h3>
-              <p className="text-charcoal font-light">Запитването е изпратено. Ще се свържем с вас до 24 часа.</p>
-              <button type="button" onClick={() => setSent(false)} className="text-copper uppercase text-xs font-bold tracking-widest hover:underline">Изпрати ново запитване</button>
-            </div>
-          ) : (
-          <form className="space-y-8" onSubmit={handleSubmit}>
-            <input type="text" name="website" value={form.website} onChange={update('website')} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest font-bold text-navy">Име и фамилия</label>
-                <input required type="text" value={form.name} onChange={update('name')} className="w-full p-4 border border-navy/10 focus:border-copper outline-none transition-colors" placeholder="Константин Георгиев" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest font-bold text-navy">Компания</label>
-                <input type="text" value={form.company} onChange={update('company')} className="w-full p-4 border border-navy/10 focus:border-copper outline-none transition-colors" placeholder="Вашата компания" />
-              </div>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest font-bold text-navy">Имейл</label>
-                <input required type="email" value={form.email} onChange={update('email')} className="w-full p-4 border border-navy/10 focus:border-copper outline-none transition-colors" placeholder="name@company.bg" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-xs uppercase tracking-widest font-bold text-navy">Телефон</label>
-                <input type="tel" value={form.phone} onChange={update('phone')} className="w-full p-4 border border-navy/10 focus:border-copper outline-none transition-colors" placeholder="08XX XXX XXX" />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-xs uppercase tracking-widest font-bold text-navy">Допълнителни изисквания</label>
-              <textarea rows={4} value={form.message} onChange={update('message')} className="w-full p-4 border border-navy/10 focus:border-copper outline-none transition-colors" placeholder="Имате ли изисквания за брандиране, стил или бюджет?"></textarea>
-            </div>
-            
-            {currentConfig && (
-              <div className="p-6 bg-offwhite border border-navy/5 space-y-4">
-                <h4 className="font-bold text-navy uppercase text-xs tracking-widest">Вашата избрана конфигурация:</h4>
-                <div className="flex flex-wrap gap-2">
-                  {currentConfig.items.map(item => (
-                    <span key={item.id} className="text-[10px] bg-navy text-white px-3 py-1 uppercase tracking-widest">{item.name}</span>
-                  ))}
-                </div>
-                <p className="text-sm font-bold text-copper">Количество: {currentConfig.quantity} броя</p>
-              </div>
-            )}
-
-            {formError && <p className="text-sm text-red-700">{formError}</p>}
-            <button type="submit" disabled={sending} className="btn-premium bg-navy text-white w-full py-6 hover:bg-copper disabled:opacity-60">
-              {sending ? 'Изпращане…' : 'Изпрати конфигурацията'}
-            </button>
-          </form>
-          )}
+          <OfferForm context={{
+            source: 'Продуктова страница',
+            product: product.title,
+            configuration: currentConfig ? `Конфигурация: ${currentConfig.items.map(i => i.name).join(', ')} | Количество: ${currentConfig.quantity} бр.` : '',
+            quantity: currentConfig ? quantityBucket(currentConfig.quantity) : '',
+          }} />
 
           {/* How it Works - Integrated into the flow */}
           {product.id === 'christmas-employees-gifts' && (

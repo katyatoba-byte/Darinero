@@ -1,11 +1,12 @@
 // Helpers for the catalogue download form, UTM tracking and the remembered visitor.
 
 const UTM_KEY = 'darinero_utm';
+const SRC_KEY = 'darinero_src';
 const LEAD_KEY = 'darinero_lead';
 const UTM_DAYS = 30;
 const LEAD_DAYS = 180;
 
-export interface Utm { utm_source?: string; utm_medium?: string; utm_campaign?: string }
+export interface Utm { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_term?: string; utm_content?: string; referrer?: string; landing?: string }
 export interface RememberedLead { name: string; company: string; email: string; consent: boolean }
 
 function store(key: string, value: unknown) {
@@ -26,10 +27,21 @@ export function captureUtm() {
   if (typeof window === 'undefined') return;
   const p = new URLSearchParams(window.location.search);
   const utm: Utm = {};
-  (['utm_source', 'utm_medium', 'utm_campaign'] as const).forEach(k => { const v = p.get(k); if (v) utm[k] = v.slice(0, 100); });
+  (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const).forEach(k => { const v = p.get(k); if (v) utm[k] = v.slice(0, 100); });
   if (Object.keys(utm).length && !read<Utm>(UTM_KEY, UTM_DAYS)) store(UTM_KEY, utm);
+  // First visit: where the person came from (another site, without its query string) and the first page seen.
+  if (!read(SRC_KEY, UTM_DAYS)) {
+    let referrer = 'директно';
+    try {
+      if (document.referrer) {
+        const r = new URL(document.referrer);
+        referrer = r.host === window.location.host ? 'вътрешна страница' : (r.host + r.pathname).slice(0, 200);
+      }
+    } catch { /* ignore */ }
+    store(SRC_KEY, { referrer, landing: window.location.pathname.slice(0, 200) });
+  }
 }
-export const getUtm = (): Utm => read<Utm>(UTM_KEY, UTM_DAYS) || {};
+export const getUtm = (): Utm => ({ ...(read<Utm>(SRC_KEY, UTM_DAYS) || {}), ...(read<Utm>(UTM_KEY, UTM_DAYS) || {}) });
 
 export const getRememberedLead = () => read<RememberedLead>(LEAD_KEY, LEAD_DAYS);
 export const rememberLead = (lead: RememberedLead) => store(LEAD_KEY, lead);

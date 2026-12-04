@@ -453,8 +453,8 @@ function render_route(string $path, array $c): array {
 
         case 'contact':
             $page['title'] = 'Запитване и оферта за корпоративни подаръци' . $suffix;
-            $page['description'] = 'Свържете се с DARINERO за корпоративни подаръци: ' . ($s['email'] ?? '') . ', ' . ($s['phone'] ?? '') . '. Отговаряме до 24 часа.';
-            $page['html'] = '<h1>Запитване за корпоративни подаръци</h1><p>Попълнете формата и ще се свържем с вас до 24 часа.</p><ul><li>Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a></li><li>Телефон: ' . e($s['phone'] ?? '') . '</li><li>Адрес: ' . e($s['address'] ?? '') . '</li></ul>';
+            $page['description'] = 'Свържете се с DARINERO за корпоративни подаръци: ' . ($s['email'] ?? '') . ', ' . ($s['phone'] ?? '') . '. Отговаряме с оферта до 1 работен ден.';
+            $page['html'] = '<h1>Запитване за корпоративни подаръци</h1><p>Разкажете ни за вашия проект – ще ви изпратим персонална оферта до 1 работен ден.</p><ul><li>Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a></li><li>Телефон: ' . e($s['phone'] ?? '') . '</li><li>Адрес: ' . e($s['address'] ?? '') . '</li></ul>';
             $page['schema'][] = breadcrumbs([$home, ['Контакт', '/contact']]);
             $page['schema'][] = ['@type' => 'ContactPage', 'url' => SITE_URL . '/contact', 'about' => ['@id' => SITE_URL . '/#organization']];
             break;

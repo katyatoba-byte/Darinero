@@ -283,7 +283,7 @@ const ProductCustomizer: React.FC<ProductCustomizerProps> = ({ product, onInquir
             </button>
             <div className="space-y-2 text-center">
               <p className="text-[10px] text-white/60 uppercase tracking-widest">
-                Ще получите индивидуална оферта до 24 часа
+                Ще получите индивидуална оферта до 1 работен ден
               </p>
               <p className="text-[9px] text-white/30 leading-tight">
                 Офертата включва: Конкретна цена, Визия на подаръка, Препоръки за оптимизация

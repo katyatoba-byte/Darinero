@@ -46,11 +46,16 @@ $fields = [
     'catalog'       => ['Каталог', 200],
     'product'       => ['Продукт', 200],
     'configuration' => ['Конфигурация', 2000],
+    'personalization' => ['Персонализация', 200],
     'message'       => ['Съобщение', 5000],
     'page'          => ['Страница', 200],
     'utm_source'    => ['UTM източник', 100],
     'utm_medium'    => ['UTM канал', 100],
     'utm_campaign'  => ['UTM кампания', 100],
+    'utm_term'      => ['UTM ключова дума', 100],
+    'utm_content'   => ['UTM съдържание', 100],
+    'referrer'      => ['Дошъл от', 200],
+    'landing'       => ['Първа страница', 200],
 ];
 $data = [];
 foreach ($fields as $key => [, $max]) {

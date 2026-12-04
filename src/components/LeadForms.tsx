@@ -139,11 +139,17 @@ export function CatalogCard({ catalog, themeLink, onDownload }: { catalog: GiftC
 // ---------- Offer / inquiry form ----------
 
 export const OCCASIONS = ['Коледа', '8 март', 'Великден', 'Onboarding', 'Партньори', 'Събитие', 'Друго'];
-const QUANTITIES = ['до 20', '20–50', '50–100', 'над 100'];
-const BUDGETS = ['до 10 €', '10–20 €', '20–40 €', 'над 40 €'];
+export const QUANTITIES = ['до 20', '20–50', '50–100', 'над 100'];
+export const BUDGETS = ['до 10 €', '10–20 €', '20–40 €', 'над 40 €'];
+const PERSONALIZATION = ['С фирмено лого', 'С персонализирана картичка', 'С индивидуална доставка до всеки получател'];
+export const quantityBucket = (n: number) => (!n ? '' : n < 20 ? QUANTITIES[0] : n <= 50 ? QUANTITIES[1] : n <= 100 ? QUANTITIES[2] : QUANTITIES[3]);
+export const budgetBucket = (n: number) => (!n ? '' : n <= 10 ? BUDGETS[0] : n <= 20 ? BUDGETS[1] : n <= 40 ? BUDGETS[2] : BUDGETS[3]);
 const LOOKING = ['Готов комплект', 'Комплект с нашето лого', 'Индивидуално предложение'];
 
-export interface OfferContext { occasion?: string; occasionSlug?: string; product?: string; catalog?: string }
+export interface OfferContext {
+  occasion?: string; occasionSlug?: string; product?: string; catalog?: string;
+  quantity?: string; budget?: string; configuration?: string; message?: string; source?: string;
+}
 
 export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?: () => void }) {
   const { settings } = useContent();
@@ -151,20 +157,34 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
   const empty = {
     name: lead?.name || '', company: lead?.company || '', email: lead?.email || '', phone: '',
     occasion: context?.occasion && OCCASIONS.includes(context.occasion) ? context.occasion : '',
-    quantity: '', budget: '', deliveryDate: '', lookingFor: '', product: context?.product || '', message: '', consent: false, website: '',
+    quantity: context?.quantity || '', budget: context?.budget || '', deliveryDate: '', lookingFor: '', product: context?.product || '',
+    configuration: context?.configuration || '', message: context?.message || '', consent: false, website: '',
   };
   const [form, setForm] = useState(empty);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
-  useEffect(() => { setForm(f => ({ ...f, product: context?.product || '' })); }, [context?.product]);
+  const [personalization, setPersonalization] = useState<string[]>([]);
+  // A new context (another product, a configuration or a calculator result) fills in the matching fields.
+  useEffect(() => {
+    setForm(f => ({
+      ...f,
+      product: context?.product || '',
+      configuration: context?.configuration || '',
+      quantity: context?.quantity || f.quantity,
+      budget: context?.budget || f.budget,
+      message: context?.message || f.message,
+    }));
+  }, [context?.product, context?.configuration, context?.quantity, context?.budget, context?.message]);
+  const togglePers = (p: string) => setPersonalization(list => (list.includes(p) ? list.filter(x => x !== p) : [...list, p]));
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(''); setSending(true);
     const r = await submitInquiry({
-      source: 'Запитване за оферта', ...form, catalog: context?.catalog || '', occasionSlug: context?.occasionSlug || '', confirm: true,
+      source: context?.source || 'Запитване за оферта', ...form, personalization: personalization.join(', '),
+      catalog: context?.catalog || '', occasionSlug: context?.occasionSlug || '', confirm: true,
     });
     setSending(false);
     if (!r.ok) { setError(r.error || ''); return; }
@@ -207,21 +227,33 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
       </div>
       {select('lookingFor', 'Какво търсите', LOOKING)}
       {form.product && (
-        <div className="flex items-center gap-3 text-sm">
-          <span className={labelCls}>Избран комплект:</span>
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className={labelCls}>Избран подарък:</span>
           <span className="bg-offwhite px-3 py-1 text-navy">{form.product}</span>
-          <button type="button" className="text-navy/40 hover:text-navy" onClick={() => setForm(f => ({ ...f, product: '' }))} aria-label="Премахни"><X size={16} /></button>
+          <button type="button" className="text-navy/40 hover:text-navy" onClick={() => setForm(f => ({ ...f, product: '', configuration: '' }))} aria-label="Премахни"><X size={16} /></button>
+          {form.configuration && <span className="w-full text-charcoal font-light">{form.configuration}</span>}
         </div>
       )}
-      <div className="space-y-1"><label className={labelCls}>Съобщение</label><textarea rows={3} className={inputCls + ' resize-none'} value={form.message} onChange={set('message')} /></div>
+      <fieldset className="space-y-2">
+        <legend className={labelCls + ' mb-2'}>Персонализация</legend>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          {PERSONALIZATION.map(p => (
+            <label key={p} className="flex items-center gap-2 text-sm text-charcoal">
+              <input type="checkbox" className="accent-copper" checked={personalization.includes(p)} onChange={() => togglePers(p)} /> {p}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="space-y-1"><label className={labelCls}>Допълнителна информация</label><textarea rows={3} className={inputCls + ' resize-none'} value={form.message} onChange={set('message')} /></div>
       <label className="flex gap-3 items-start text-sm text-charcoal font-light">
         <input type="checkbox" className="mt-1 accent-copper" checked={form.consent} onChange={e => setForm(f => ({ ...f, consent: e.target.checked }))} />
         <span><ConsentText /></span>
       </label>
       {error && <p className="text-sm text-red-700">{error}</p>}
       <button type="submit" disabled={sending} className="btn-premium w-full bg-navy text-white hover:bg-copper disabled:opacity-60">
-        {sending ? 'Изпращане…' : 'Изпратете запитване'}
+        {sending ? 'Изпращане…' : 'Получете персонална оферта'}
       </button>
+      <p className="text-sm text-charcoal font-light text-center -mt-2">Отговаряме с конкретна оферта до 1 работен ден.</p>
       <p className="text-sm text-charcoal font-light text-center">
         <a href={`mailto:${settings.email}`} className="hover:text-copper">{settings.email}</a> · <a href={`tel:${settings.phone.replace(/\s/g, '')}`} className="hover:text-copper">{settings.phone}</a>
       </p>

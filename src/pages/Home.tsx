@@ -304,7 +304,7 @@ const Home = () => {
           <Link to="/contact" className="btn-premium text-xl px-12 py-6 bg-navy text-white hover:bg-copper">
             Заяви концепция
           </Link>
-          <p className="mt-8 text-navy/40 text-sm uppercase tracking-widest">Първоначална консултация до 24 часа</p>
+          <p className="mt-8 text-navy/40 text-sm uppercase tracking-widest">Персонална оферта до 1 работен ден</p>
         </motion.div>
       </section>
     </main>
