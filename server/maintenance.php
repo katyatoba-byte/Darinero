@@ -78,11 +78,22 @@ function check(): void {
 function backup(): string {
     if (!is_dir(BACKUP_ROOT)) mkdir(BACKUP_ROOT, 0700, true);
     @file_put_contents(BACKUP_ROOT . '/.htaccess', "Require all denied\n");
-    $name = 'darinero-data-' . date('Y-m-d') . (date('N') === '7' ? '-weekly' : '') . '.tar.gz';
-    $target = BACKUP_ROOT . '/' . $name;
-    $cmd = 'tar -czf ' . escapeshellarg($target) . ' -C ' . escapeshellarg(dirname(DATA_DIR)) . ' --exclude=darinero-data/backups ' . escapeshellarg(basename(DATA_DIR)) . ' 2>&1';
-    exec($cmd, $out, $rc);
-    if ($rc !== 0 || !is_file($target) || filesize($target) < 1000) return 'Резервното копие не можа да се създаде: ' . implode(' ', $out);
+    $base = 'darinero-data-' . date('Y-m-d') . (date('N') === '7' ? '-weekly' : '');
+    $target = BACKUP_ROOT . '/' . $base . '.tar.gz';
+    $tar = BACKUP_ROOT . '/' . $base . '.tar';
+    @unlink($target); @unlink($tar);
+    try {
+        // exec() is disabled on the hosting, so the archive is built in PHP (PharData).
+        $p = new PharData($tar);
+        $p->buildFromDirectory(DATA_DIR, '#^(?!' . preg_quote(DATA_DIR . '/backups/', '#') . ')(?!.*\.tmp-).*$#');
+        $p->compress(Phar::GZ);
+        unset($p);
+        @unlink($tar);
+    } catch (Throwable $e) {
+        @unlink($tar);
+        return 'Резервното копие не можа да се създаде: ' . $e->getMessage();
+    }
+    if (!is_file($target) || filesize($target) < 1000) return 'Резервното копие не можа да се създаде (празен архив).';
     chmod($target, 0600);
     $daily = glob(BACKUP_ROOT . '/darinero-data-????-??-??.tar.gz') ?: [];
     $weekly = glob(BACKUP_ROOT . '/darinero-data-????-??-??-weekly.tar.gz') ?: [];
