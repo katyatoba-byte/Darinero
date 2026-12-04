@@ -1549,7 +1549,17 @@ async function syncOrderStock(p) {
     if (!mine.length && !had.length) continue;
     const dr = clone(it);
     dr.moves = (dr.moves || []).filter(m => !(m.src === 'order' && m.projectId === p.id));
-    for (const k of mine) dr.moves.push({ mid: 'o-' + p.id + '-' + k.cid, kind: 'out', qty: Math.abs(num(k.qty) || 0), date: (had.find(m => m.cid === k.cid) || {}).date || p.deliveryDate || p.orderDate || todayISO(), src: 'order', projectId: p.id, cid: k.cid, ref: (p.title || '') + ' – ' + (k.name || '') });
+    const firstIn = (it.moves || []).filter(m => m.kind === 'in' && isISO(m.date)).map(m => m.date).sort()[0] || '';
+    for (const k of mine) {
+      const qty = Math.abs(num(k.qty) || 0);
+      const prev = had.filter(m => m.cid === k.cid);
+      // разделено по протоколи (няколко дати) и със същото общо количество – запазва се
+      if (prev.length > 1 && prev.reduce((a, m) => a + Math.abs(num(m.qty) || 0), 0) === qty) { dr.moves.push(...prev); continue; }
+      // доставена поръчка – датата на доставка; недоставена – още е в склада (резерв) до крайния срок
+      let date = P_SHIPPED.includes(p.status) ? (p.deliveryDate || (prev[0] || {}).date || p.orderDate || todayISO()) : (p.deliveryDate || (isISO(p.deadline) && p.deadline > todayISO() ? p.deadline : todayISO()));
+      if (firstIn && date < firstIn) date = firstIn;
+      dr.moves.push({ mid: 'o-' + p.id + '-' + k.cid, kind: 'out', qty, date, src: 'order', projectId: p.id, cid: k.cid, ref: (p.title || '') + ' – ' + (k.name || '') });
+    }
     if (JSON.stringify(dr.moves) === JSON.stringify(it.moves || [])) continue;
     try { await saveRecord('stock', dr, it); } catch { /* toast shown */ }
   }
