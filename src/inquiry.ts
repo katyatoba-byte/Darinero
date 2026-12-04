@@ -1,4 +1,5 @@
 import { getUtm } from './leads';
+import { gaClientId } from './analytics';
 
 export interface InquiryPayload {
   source: string;
@@ -28,7 +29,7 @@ export async function submitInquiry(data: InquiryPayload): Promise<{ ok: boolean
     const res = await fetch('/api/inquiry.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, page: window.location.pathname, ...getUtm() }),
+      body: JSON.stringify({ ...data, page: window.location.pathname, ...getUtm(), ga_client_id: gaClientId() }),
     });
     const json = await res.json().catch(() => null);
     if (res.ok && json?.ok) return { ok: true };

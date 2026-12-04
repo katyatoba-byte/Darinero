@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { track } from '../analytics';
 import { useParams, Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
@@ -46,6 +47,7 @@ export default function CaseStudyDetail() {
   const { caseStudies } = useContent();
   const CASE_STUDIES: Record<string, any> = Object.fromEntries(caseStudies.map(cs => [cs.id, cs]));
   const cs = id ? CASE_STUDIES[id] : null;
+  useEffect(() => { if (cs) track('view_case_study', { case_study_id: cs.id, case_study_title: cs.title }); }, [cs?.id]);
 
   const facts: [string, string][] = cs ? ([
     ['Клиент', cs.client], ['Индустрия', cs.industry], ['Повод', cs.occasion], ['Обем', cs.quantity],

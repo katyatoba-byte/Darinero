@@ -1,4 +1,5 @@
 // Helpers for the catalogue download form, UTM tracking and the remembered visitor.
+import { track } from './analytics';
 
 const UTM_KEY = 'darinero_utm';
 const SRC_KEY = 'darinero_src';
@@ -6,7 +7,7 @@ const LEAD_KEY = 'darinero_lead';
 const UTM_DAYS = 30;
 const LEAD_DAYS = 180;
 
-export interface Utm { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_term?: string; utm_content?: string; referrer?: string; landing?: string }
+export interface Utm { utm_source?: string; utm_medium?: string; utm_campaign?: string; utm_term?: string; utm_content?: string; referrer?: string; landing?: string; gclid?: string; fbclid?: string }
 export interface RememberedLead { name: string; company: string; email: string; consent: boolean }
 
 function store(key: string, value: unknown) {
@@ -27,7 +28,7 @@ export function captureUtm() {
   if (typeof window === 'undefined') return;
   const p = new URLSearchParams(window.location.search);
   const utm: Utm = {};
-  (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content'] as const).forEach(k => { const v = p.get(k); if (v) utm[k] = v.slice(0, 100); });
+  (['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'] as const).forEach(k => { const v = p.get(k); if (v) utm[k] = v.slice(0, 200); });
   if (Object.keys(utm).length && !read<Utm>(UTM_KEY, UTM_DAYS)) store(UTM_KEY, utm);
   // First visit: where the person came from (another site, without its query string) and the first page seen.
   if (!read(SRC_KEY, UTM_DAYS)) {
@@ -62,6 +63,7 @@ export async function requestCatalog(catalogId: string, lead: RememberedLead & {
 }
 
 export function startDownload(url: string, title: string) {
+  track('file_download', { file_name: title, file_extension: 'pdf', link_url: url });
   const a = document.createElement('a');
   a.href = url;
   a.download = (title || 'katalog').replace(/[^\p{L}\p{N}]+/gu, '-') + '.pdf';

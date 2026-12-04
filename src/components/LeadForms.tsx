@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { X, Download, Send, FileText } from 'lucide-react';
 import { GiftCatalog, useContent } from '../content';
 import { getRememberedLead, rememberLead, requestCatalog, startDownload } from '../leads';
+import { track } from '../analytics';
 import { submitInquiry } from '../inquiry';
 
 const inputCls = 'w-full bg-transparent border-b border-navy/20 py-2 outline-none focus:border-copper transition-colors';
@@ -89,7 +90,7 @@ export function CatalogDownloadModal({ ctl, onOffer }: { ctl: ReturnType<typeof 
           {onOffer && <div><button type="button" onClick={() => { close(); onOffer(); }} className="text-copper uppercase text-xs font-bold tracking-widest hover:underline mt-2">Поискайте оферта →</button></div>}
         </div>
       ) : (
-        <form onSubmit={submit} className="space-y-6">
+        <form onSubmit={submit} onFocus={e => { const f = e.currentTarget; if (!f.dataset.started) { f.dataset.started = '1'; track('form_start', { form_name: 'catalog', catalog_id: catalog?.id }); } }} className="space-y-6">
           <input type="text" value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
           <div className="space-y-1"><label className={labelCls}>Име *</label><input required className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} autoComplete="name" /></div>
           <div className="space-y-1"><label className={labelCls}>Фирма *</label><input required className={inputCls} value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} autoComplete="organization" /></div>
@@ -188,8 +189,11 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
     });
     setSending(false);
     if (!r.ok) { setError(r.error || ''); return; }
+    track('generate_lead', { lead_source: context?.source || 'Запитване за оферта', item_name: form.product || undefined, quantity_range: form.quantity, budget_range: form.budget, occasion: form.occasion });
     setSent(true);
   };
+  const [started, setStarted] = useState(false);
+  const onStart = () => { if (!started) { setStarted(true); track('form_start', { form_name: 'offer', lead_source: context?.source || 'Запитване за оферта' }); } };
 
   if (sent) {
     return (
@@ -213,7 +217,7 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
   );
 
   return (
-    <form onSubmit={submit} className="space-y-6">
+    <form onSubmit={submit} onFocus={onStart} className="space-y-6">
       <input type="text" value={form.website} onChange={set('website')} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="space-y-1"><label className={labelCls}>Име *</label><input required className={inputCls} value={form.name} onChange={set('name')} autoComplete="name" /></div>
@@ -263,7 +267,7 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
 
 export function useOfferModal() {
   const [ctx, setCtx] = useState<OfferContext | null>(null);
-  return { ctx, open: (c: OfferContext = {}) => setCtx(c), close: () => setCtx(null) };
+  return { ctx, open: (c: OfferContext = {}) => { track('quote_click', { location: c.occasionSlug || 'offer_modal', item_name: c.product || undefined }); setCtx(c); }, close: () => setCtx(null) };
 }
 
 export function OfferModal({ ctl }: { ctl: ReturnType<typeof useOfferModal> }) {

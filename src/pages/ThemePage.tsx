@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { track } from '../analytics';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -19,6 +20,7 @@ const ThemePage = ({ slug }: { slug: string }) => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const download = useCatalogDownload();
   const offer = useOfferModal();
+  useEffect(() => { if (page) track('view_item_list', { item_list_id: page.id, item_list_name: page.name }); }, [page?.id]);
   if (!page) return null;
 
   const pageCatalogs = catalogs.filter(c => c.status === 'active' && (c.occasion === slug || c.link === slug));

@@ -66,7 +66,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Админ панел | DARINERO</title>
-<link rel="stylesheet" href="/admin/admin.css?v=2">
+<link rel="stylesheet" href="/admin/admin.css?v=<?= filemtime(__DIR__ . '/admin.css') ?>">
 </head>
 <body>
 <?php if (!$logged): ?>
@@ -107,7 +107,7 @@ $h = fn($s) => htmlspecialchars((string) $s, ENT_QUOTES, 'UTF-8');
   </header>
   <main id="app" class="app"><p class="muted">Зареждане…</p></main>
   <script>window.CSRF = <?= json_encode($csrf) ?>;</script>
-  <script src="/admin/admin.js?v=3"></script>
+  <script src="/admin/admin.js?v=<?= filemtime(__DIR__ . '/admin.js') ?>"></script>
 <?php endif; ?>
 </body>
 </html>

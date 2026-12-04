@@ -102,7 +102,12 @@ const Footer = () => {
 
         <div className="pt-12 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-xs text-white/40 tracking-widest uppercase">
           <p>© {new Date().getFullYear()} Даринеро ООД. Всички права запазени.</p>
-          <Link to="/politika-za-poveritelnost" className="mt-4 md:mt-0 hover:text-copper transition-colors">Политика за поверителност</Link>
+          <div className="mt-4 md:mt-0 flex gap-6">
+            <Link to="/politika-za-poveritelnost" className="hover:text-copper transition-colors">Политика за поверителност</Link>
+            {(settings.ga4Id || settings.metaPixelId) && (
+              <button type="button" onClick={() => window.dispatchEvent(new Event('darinero:cookie-settings'))} className="uppercase tracking-widest hover:text-copper transition-colors">Бисквитки</button>
+            )}
+          </div>
         </div>
       </div>
     </footer>

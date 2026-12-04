@@ -137,3 +137,8 @@ details.item[open] > summary { border-bottom: 1px solid var(--line); }
 .crm-link { background: var(--copper); color: #fff; padding: 7px 12px; border-radius: 6px; text-decoration: none; font-size: 14px; white-space: nowrap; }
 .crm-link:hover { background: #fff; color: var(--navy); }
 .login select { font: inherit; width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+/* Channels report */
+table.report { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+table.report th, table.report td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #e5e7eb; }
+table.report th { font-weight: 600; background: #f8f9fa; }
+details.card-plain summary { cursor: pointer; font-weight: 600; }

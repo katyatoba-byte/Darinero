@@ -116,6 +116,18 @@ switch ($action) {
         write_json_file(DATA_DIR . '/mailchimp.json', $cfg);
         json_response(['ok' => true]);
 
+    case 'analytics-get':
+        $cfg = read_json_file(DATA_DIR . '/analytics.json', []);
+        $s = (string) ($cfg['ga4ApiSecret'] ?? '');
+        json_response(['ok' => true, 'hasSecret' => $s !== '', 'hint' => $s !== '' ? '…' . substr($s, -4) : '']);
+
+    case 'analytics-save':
+        $input = json_decode(file_get_contents('php://input') ?: '', true);
+        $s = trim((string) ($input['ga4ApiSecret'] ?? ''));
+        if ($s !== '' && !preg_match('/^[A-Za-z0-9_-]{10,60}$/', $s)) json_response(['ok' => false, 'error' => 'Ключът изглежда невалиден.'], 400);
+        write_json_file(DATA_DIR . '/analytics.json', ['ga4ApiSecret' => $s]);
+        json_response(['ok' => true]);
+
     case 'mailchimp-test':
         $cfg = mailchimp_config();
         if (!$cfg) json_response(['ok' => false, 'error' => 'Въведете API ключ и ID на аудиторията.'], 400);
@@ -137,6 +149,15 @@ switch ($action) {
             }
             if (array_key_exists('note', $input)) $item['note'] = clean_text($input['note'], 2000);
             if (array_key_exists('value', $input)) $item['value'] = clean_text($input['value'], 20);
+            // Report CRM milestones to GA4 once per inquiry (only when the visitor had agreed to analytics).
+            $value = (float) str_replace([',', ' '], ['.', ''], (string) ($item['value'] ?? ''));
+            $gaParams = array_filter(['currency' => 'EUR', 'value' => $value > 0 ? $value : null, 'lead_source' => $item['source'] ?? '']);
+            if (in_array($item['status'] ?? '', ['Изпратена оферта', 'Поръчка'], true) && empty($item['ga_qualify'])) {
+                $item['ga_qualify'] = ga4_send((string) ($item['ga_client_id'] ?? ''), 'qualify_lead', $gaParams);
+            }
+            if (($item['status'] ?? '') === 'Поръчка' && $value > 0 && empty($item['ga_close'])) {
+                $item['ga_close'] = ga4_send((string) ($item['ga_client_id'] ?? ''), 'close_convert_lead', $gaParams);
+            }
         }
         unset($item);
         write_json_file($file, $list);

@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { track } from '../analytics';
 import { useParams, Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
@@ -8,6 +9,7 @@ const CategoryDetail = () => {
   const { categories: CATEGORIES, products: PRODUCTS } = useContent();
   const { id } = useParams();
   const category = CATEGORIES.find(c => c.id === id);
+  useEffect(() => { if (category) track('view_item_list', { item_list_id: category.id, item_list_name: category.title }); }, [category?.id]);
   const allProducts = PRODUCTS.filter(p => p.categoryId === id);
   const mainProducts = allProducts.filter(p => !p.isReadyProposal);
   const readyProposals = allProducts.filter(p => p.isReadyProposal);

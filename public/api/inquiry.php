@@ -56,6 +56,9 @@ $fields = [
     'utm_content'   => ['UTM съдържание', 100],
     'referrer'      => ['Дошъл от', 200],
     'landing'       => ['Първа страница', 200],
+    'gclid'         => ['Google Ads клик (gclid)', 200],
+    'fbclid'        => ['Meta клик (fbclid)', 200],
+    'ga_client_id'  => ['GA4 client id', 60],
 ];
 $data = [];
 foreach ($fields as $key => [, $max]) {

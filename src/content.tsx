@@ -35,6 +35,8 @@ export interface SiteSettings {
   inquiryEmail?: string;
   generalFaqs: { question: string; answer: string }[];
   priceVatNote?: string;
+  ga4Id?: string;
+  metaPixelId?: string;
   bannerEnabled?: boolean;
   bannerText?: string;
   bannerButton?: string;

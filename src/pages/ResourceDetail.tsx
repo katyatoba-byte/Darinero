@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { track } from '../analytics';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import Breadcrumbs from '../components/Breadcrumbs';
@@ -13,6 +14,7 @@ const ResourceDetail = () => {
   const { resources, products, themePages, caseStudies } = useContent();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const r = (resources || []).find(x => x.id === id && !x.hidden);
+  useEffect(() => { if (r) track('view_resource', { resource_id: r.id, resource_title: r.title }); }, [r?.id]);
   if (!r) return (
     <main className="pt-32 pb-24 min-h-screen flex items-center justify-center text-center">
       <div><h1 className="text-4xl mb-8">Статията не е намерена</h1><Link to="/resursi" className="text-copper font-bold uppercase tracking-widest">Към ресурсите</Link></div>

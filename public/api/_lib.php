@@ -84,6 +84,28 @@ function append_json_list(string $file, array $record, int $max = 5000): void {
     @chmod($file, 0640);
 }
 
+// ---------- GA4 Measurement Protocol (API secret lives in darinero-data/analytics.json, never in public content) ----------
+// Reports CRM milestones ("offer sent" = qualify_lead, "order" = close_convert_lead) to GA4 for an inquiry
+// whose visitor had agreed to analytics (we only have a client id then). Returns 'sent', 'skipped' or an error text.
+function ga4_send(string $clientId, string $event, array $params = []): string {
+    if ($clientId === '' || !preg_match('/^\d+\.\d+$/', $clientId)) return 'skipped';
+    $content = load_content();
+    $mid = trim((string) ($content['settings']['ga4Id'] ?? ''));
+    $cfg = read_json_file(DATA_DIR . '/analytics.json', []);
+    $secret = (string) ($cfg['ga4ApiSecret'] ?? '');
+    if ($mid === '' || $secret === '' || !function_exists('curl_init')) return 'skipped';
+    $ch = curl_init('https://www.google-analytics.com/mp/collect?measurement_id=' . rawurlencode($mid) . '&api_secret=' . rawurlencode($secret));
+    curl_setopt_array($ch, [
+        CURLOPT_POST => true, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 8,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode(['client_id' => $clientId, 'events' => [['name' => $event, 'params' => $params]]]),
+    ]);
+    curl_exec($ch);
+    $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return $code >= 200 && $code < 300 ? 'sent' : 'HTTP ' . $code;
+}
+
 // ---------- Mailchimp (settings live in darinero-data/mailchimp.json, never in public content) ----------
 
 function mailchimp_config(): ?array {

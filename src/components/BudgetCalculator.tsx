@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useContent } from '../content';
 import { budgetBucket, quantityBucket, OfferContext } from './LeadForms';
+import { track } from '../analytics';
 
 const VAT = 0.2;
 const eur = (n: number) => n.toLocaleString('bg-BG', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
@@ -29,6 +30,8 @@ export default function BudgetCalculator({ onApply }: { onApply?: (ctx: OfferCon
   };
 
   const apply = () => {
+    track('budget_calculated', { quantity: qty, unit_budget: price + extra, value: net, currency: 'EUR', item_name: product?.title });
+    track('quote_click', { location: 'calculator' });
     const ctx: OfferContext = {
       product: product?.title || '',
       quantity: quantityBucket(qty),

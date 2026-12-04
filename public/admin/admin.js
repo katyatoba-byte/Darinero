@@ -192,6 +192,8 @@
     { key: 'inquiryEmail', label: 'Имейл, на който пристигат запитванията', type: 'text' },
     { key: 'siteTitle', label: 'Заглавие на сайта (Google и браузър)', type: 'text' },
     { key: 'siteDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 3 },
+    { key: 'ga4Id', label: 'Google Analytics 4 – Measurement ID (G-…); празно = без статистика и без банер за бисквитки', type: 'text', half: true },
+    { key: 'metaPixelId', label: 'Meta Pixel ID (по избор)', type: 'text', half: true },
     { key: 'priceVatNote', label: 'Надпис след цените на продуктите (напр. „без ДДС“; празно = без надпис)', type: 'text' },
     { key: 'instagram', label: 'Instagram линк (празно = скрит)', type: 'text' },
     { key: 'facebook', label: 'Facebook линк (празно = скрит)', type: 'text' },
@@ -532,9 +534,39 @@
       const a = el('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' })), download: 'zapitvania-darinero.csv' });
       document.body.append(a); a.click(); a.remove();
     };
+    // Which channels bring inquiries, offers and orders (from UTM tags or the site the person came from).
+    const channelOf = q => {
+      if (q.utm_source) return [q.utm_source, q.utm_medium].filter(Boolean).join(' / ');
+      if (q.gclid) return 'Google Ads';
+      if (q.fbclid) return 'Meta (Facebook/Instagram)';
+      const r = (q.referrer || '').toLowerCase();
+      if (!r) return 'Неизвестен (преди проследяването)';
+      if (r === 'директно') return 'Директно / имейл / непознат';
+      if (r === 'вътрешна страница') return 'Неизвестен';
+      if (/chatgpt|openai|perplexity|claude\.ai|gemini|copilot|you\.com/.test(r)) return 'AI търсачки';
+      if (/google\./.test(r)) return 'Google (органично)';
+      if (/bing\.|duckduckgo|yahoo/.test(r)) return 'Други търсачки';
+      if (/facebook|instagram|fb\.|l\.messenger/.test(r)) return 'Meta (органично)';
+      if (/linkedin/.test(r)) return 'LinkedIn';
+      return r.split('/')[0];
+    };
+    const byChannel = {};
+    list.filter(q => statusOf(q) !== 'Спам').forEach(q => {
+      const c = channelOf(q); const row = byChannel[c] = byChannel[c] || { n: 0, offers: 0, orders: 0, value: 0 };
+      row.n++;
+      const st = statusOf(q);
+      if (st === 'Изпратена оферта' || st === 'Поръчка') row.offers++;
+      if (st === 'Поръчка') { row.orders++; row.value += parseFloat(String(q.value || '').replace(',', '.').replace(/\s/g, '')) || 0; }
+    });
+    const channelRows = Object.entries(byChannel).sort((a, b) => b[1].value - a[1].value || b[1].n - a[1].n);
+    const channelTable = channelRows.length ? el('table', { class: 'report' },
+      el('thead', {}, el('tr', {}, ['Канал', 'Запитвания', 'Оферти', 'Поръчки', 'Стойност (€)', 'Запитване → поръчка'].map(h => el('th', {}, h)))),
+      el('tbody', {}, channelRows.map(([c, s]) => el('tr', {}, [c, s.n, s.offers, s.orders, s.value ? s.value.toLocaleString('bg-BG') : '–', s.n ? Math.round(s.orders / s.n * 100) + '%' : '–'].map(v => el('td', {}, String(v))))))) : null;
     app.replaceChildren(
       el('div', { class: 'section-head' }, el('h2', {}, 'Запитвания'), el('span', { class: 'muted' }, `${list.length} общо, ${open} необработени`),
         list.length ? el('button', { type: 'button', class: 'ghost sm', onclick: csv }, 'Експорт CSV') : null),
+      channelTable ? el('details', { class: 'card-plain' }, el('summary', {}, 'Канали: откъде идват запитванията и поръчките'),
+        el('p', { class: 'muted' }, 'Сменете статуса на „Изпратена оферта“ или „Поръчка“ и въведете стойността, за да се вижда кои канали носят реални поръчки. Ако е въведен GA4 ключ, тези стъпки се отчитат и в Google Analytics.'), channelTable) : null,
       list.length ? el('div', { class: 'inquiries' }, list.map(q => {
         const card = el('div', { class: 'inquiry' + (q.handled ? ' handled' : '') });
         const toggle = el('select', { onchange: async e => {
@@ -603,6 +635,16 @@
       result);
   }
 
+  async function renderAnalytics(box) {
+    let info = { hasSecret: false, hint: '' };
+    try { info = await api('analytics-get'); } catch (err) { box.append(el('p', { class: 'error' }, err.message)); return; }
+    let secret = '';
+    box.replaceChildren(
+      el('div', { class: 'field' }, el('label', {}, 'GA4 Measurement Protocol API secret' + (info.hasSecret ? ' (въведен ' + info.hint + '; празно и „Запази“ = изтриване)' : '')),
+        el('input', { type: 'password', autocomplete: 'off', oninput: e => { secret = e.target.value.trim(); } })),
+      el('div', { class: 'field' }, el('button', { type: 'button', class: 'secondary', onclick: async () => { try { await api('analytics-save', { ga4ApiSecret: secret }); alertBox('Запазено.', 'ok'); renderAnalytics(box); } catch (err) { alertBox(err.message); } } }, 'Запази')));
+  }
+
   async function renderTools() {
     const pass = { current: '', new: '', repeat: '' };
     const passForm = el('form', { class: 'grid card-plain', onsubmit: async e => {
@@ -617,7 +659,11 @@
 
     const backupsBox = el('div', { class: 'list' }, el('p', { class: 'muted' }, 'Зареждане…'));
     const mcBox = el('div', { class: 'grid card-plain' }, el('p', { class: 'muted' }, 'Зареждане…'));
+    const gaBox = el('div', { class: 'grid card-plain' }, el('p', { class: 'muted' }, 'Зареждане…'));
     app.replaceChildren(
+      el('h2', {}, 'Google Analytics – оферти и поръчки'),
+      el('p', { class: 'muted' }, 'С този ключ (GA4 → Администриране → Потоци от данни → Measurement Protocol API secrets) статусите „Изпратена оферта“ и „Поръчка“ се отчитат в GA4 като qualify_lead и close_convert_lead със стойността. Пази се само на сървъра.'),
+      gaBox,
       el('h2', {}, 'Mailchimp'),
       el('p', { class: 'muted' }, 'Хората, които свалят каталог и отметнат съгласие, влизат в тази аудитория с етикета на каталога. Ключът се пази само на сървъра.'),
       mcBox,
@@ -626,6 +672,7 @@
       backupsBox,
       el('h2', {}, 'Смяна на парола'), passForm);
     renderMailchimp(mcBox);
+    renderAnalytics(gaBox);
     try {
       const { backups } = await api('backups');
       backupsBox.replaceChildren(...(backups.length ? backups.map(name => {

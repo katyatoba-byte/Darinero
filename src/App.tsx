@@ -28,6 +28,8 @@ const PageFallback = () => {
     : <div className="min-h-screen" />;
 };
 import { captureUtm } from './leads';
+import { initAnalytics, trackPageView } from './analytics';
+import CookieConsent from './components/CookieConsent';
 import { useContent } from './content';
 
 const ScrollToTop = () => {
@@ -75,6 +77,7 @@ const PageMeta = () => {
       if (cs) { page = cs.title; description = cs.shortSummary || description; }
     }
     document.title = page ? `${page} | DARINERO` : settings.siteTitle;
+    trackPageView(pathname);
     let meta = document.querySelector('meta[name="description"]');
     if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'description'); document.head.appendChild(meta); }
     meta.setAttribute('content', description);
@@ -83,8 +86,8 @@ const PageMeta = () => {
 };
 
 export default function App() {
-  const { themePages } = useContent();
-  useEffect(() => { captureUtm(); }, []);
+  const { themePages, settings } = useContent();
+  useEffect(() => { captureUtm(); initAnalytics({ ga4Id: settings.ga4Id, metaPixelId: settings.metaPixelId }); }, []);
   return (
     <Router>
       <ScrollToTop />
@@ -116,6 +119,7 @@ export default function App() {
         </div>
         <Footer />
       </div>
+      <CookieConsent />
     </Router>
   );
 }

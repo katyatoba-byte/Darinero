@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
@@ -9,6 +9,7 @@ import QuickOrder from '../components/QuickOrder';
 import ProductFacts from '../components/ProductFacts';
 import { Item } from '../types';
 import { OfferForm, quantityBucket } from '../components/LeadForms';
+import { track, budgetValue } from '../analytics';
 
 const ProductDetail = () => {
   const { products: PRODUCTS, categories: CATEGORIES, settings, caseStudies } = useContent();
@@ -19,6 +20,9 @@ const ProductDetail = () => {
   const [currentConfig, setCurrentConfig] = useState<{ items: Item[], quantity: number } | null>(null);
 
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  useEffect(() => {
+    if (product) track('view_item', { currency: 'EUR', value: budgetValue(product.budget), items: [{ item_id: product.id, item_name: product.title, item_category: category?.title }], item_id: product.id, item_name: product.title });
+  }, [product?.id]);
 
   if (!product) return (
     <div className="pt-32 pb-24 min-h-screen flex items-center justify-center text-center">
@@ -46,6 +50,7 @@ const ProductDetail = () => {
   const relatedCases = (pickedCases.length ? pickedCases : caseStudies).slice(0, 2);
 
   const handleInquiry = (config: { items: Item[], quantity: number }) => {
+    track('quote_click', { location: 'product_configurator', item_id: product.id, quantity: config.quantity });
     setCurrentConfig(config);
     setShowInquiryForm(true);
     // Scroll to form
