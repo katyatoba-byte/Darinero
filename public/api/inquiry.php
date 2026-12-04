@@ -13,22 +13,7 @@ if (!is_array($input)) {
 
 // Honeypot: bots fill every field. Pretend success, store nothing.
 if (!empty($input['website'])) {
-    // Mailchimp: subscribe only with consent; always tag existing contacts with "zapitvane"
-// so the catalogue e-mail sequence stops for people who already sent an inquiry.
-$occasionTag = !empty($input['occasionSlug']) ? 'povod-' . preg_replace('/[^a-z0-9-]/', '', strtolower((string) $input['occasionSlug'])) : '';
-@mailchimp_sync($data['email'], $data['name'], $data['company'], array_filter(['zapitvane', $occasionTag, $consent ? 'izt-site' : '']), $consent);
-
-// Confirmation to the client (offer form only).
-if (!empty($input['confirm'])) {
-    $phone = $content['settings']['phone'] ?? '0899 498 699';
-    $greeting = 'Здравейте' . ($data['name'] !== '' ? ', ' . $data['name'] : '') . '!';
-    $about = $data['occasion'] !== '' ? ' за ' . $data['occasion'] : '';
-    send_plain_mail($data['email'], 'Получихме вашето запитване – DARINERO',
-        $greeting . "\n\nПолучихме запитването ви" . $about . ". Ще се свържем с вас с конкретно предложение до 1 работен ден.\n\nАко е спешно: " . $phone . "\n\n— Екипът на DARINERO\nhttps://darinero.com",
-        $to);
-}
-
-json_response(['ok' => true]);
+    json_response(['ok' => true]);
 }
 
 $fields = [
@@ -134,6 +119,15 @@ if (!$sent) {
 // so the catalogue e-mail sequence stops for people who already sent an inquiry.
 $occasionTag = !empty($input['occasionSlug']) ? 'povod-' . preg_replace('/[^a-z0-9-]/', '', strtolower((string) $input['occasionSlug'])) : '';
 @mailchimp_sync($data['email'], $data['name'], $data['company'], array_filter(['zapitvane', $occasionTag, $consent ? 'izt-site' : '']), $consent);
+
+// HubSpot (only when connected in the admin; in "deals" mode new inquiries are skipped).
+$hs = hubspot_sync_inquiry($record, false);
+if ($hs) {
+    $list = read_json_file($file, []);
+    foreach ($list as &$it) if (($it['id'] ?? '') === $record['id']) $it = $hs + $it;
+    unset($it);
+    write_json_file($file, $list);
+}
 
 // Confirmation to the client (offer form only).
 if (!empty($input['confirm'])) {

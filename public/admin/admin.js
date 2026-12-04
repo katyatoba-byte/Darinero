@@ -571,7 +571,7 @@
         const card = el('div', { class: 'inquiry' + (q.handled ? ' handled' : '') });
         const toggle = el('select', { onchange: async e => {
           const st = e.target.value;
-          try { await api('inquiry-status', { id: q.id, status: st }); q.status = st; q.handled = st !== 'Ново'; card.classList.toggle('handled', q.handled); }
+          try { const res = await api('inquiry-status', { id: q.id, status: st }); q.status = st; q.handled = st !== 'Ново'; card.classList.toggle('handled', q.handled); if (res.hubspot) alertBox('HubSpot: ' + res.hubspot, res.hubspot.startsWith('ОК') ? 'ok' : undefined); }
           catch (err) { alertBox(err.message); e.target.value = statusOf(q); }
         } }, STATUSES.map(st => el('option', { value: st, selected: st === statusOf(q) }, st)));
         const extra = el('div', { class: 'grid nested' },
@@ -635,6 +635,25 @@
       result);
   }
 
+  async function renderHubspot(box) {
+    let info = { hasToken: false, hint: '', mode: 'all' };
+    try { info = await api('hubspot-get'); } catch (err) { box.append(el('p', { class: 'error' }, err.message)); return; }
+    const form = { token: '', mode: info.mode };
+    const result = el('p', { class: 'muted' }, info.hasToken ? 'Ключът е въведен (' + info.hint + ').' : 'Още няма въведен ключ – нищо не се изпраща към HubSpot.');
+    box.replaceChildren(
+      el('div', { class: 'field half' }, el('label', {}, 'HubSpot Private App ключ (pat-…)' + (info.hasToken ? ' – празно = без промяна' : '')),
+        el('input', { type: 'password', autocomplete: 'off', oninput: e => { form.token = e.target.value.trim(); } })),
+      el('div', { class: 'field half' }, el('label', {}, 'Какво да се записва в HubSpot'),
+        el('select', { onchange: e => { form.mode = e.target.value; } },
+          el('option', { value: 'all', selected: info.mode === 'all' }, 'Всичко: всяко запитване става сделка'),
+          el('option', { value: 'deals', selected: info.mode === 'deals' }, 'Само сделките: след „Изпратена оферта“ или „Поръчка“'))),
+      el('div', { class: 'field' },
+        el('button', { type: 'button', class: 'secondary', onclick: async () => { try { await api('hubspot-save', form); alertBox('HubSpot настройките са запазени.', 'ok'); renderHubspot(box); } catch (err) { alertBox(err.message); } } }, 'Запази'),
+        ' ',
+        el('button', { type: 'button', class: 'ghost sm', onclick: async () => { try { const r = await api('hubspot-test'); result.textContent = `Връзката работи: „${r.pipeline}“, ${r.stages} етапа.`; result.className = 'ok'; } catch (err) { result.textContent = err.message; result.className = 'error'; } } }, 'Тествай връзката')),
+      result);
+  }
+
   async function renderAnalytics(box) {
     let info = { hasSecret: false, hint: '' };
     try { info = await api('analytics-get'); } catch (err) { box.append(el('p', { class: 'error' }, err.message)); return; }
@@ -660,7 +679,11 @@
     const backupsBox = el('div', { class: 'list' }, el('p', { class: 'muted' }, 'Зареждане…'));
     const mcBox = el('div', { class: 'grid card-plain' }, el('p', { class: 'muted' }, 'Зареждане…'));
     const gaBox = el('div', { class: 'grid card-plain' }, el('p', { class: 'muted' }, 'Зареждане…'));
+    const hsBox = el('div', { class: 'grid card-plain' }, el('p', { class: 'muted' }, 'Зареждане…'));
     app.replaceChildren(
+      el('h2', {}, 'HubSpot'),
+      el('p', { class: 'muted' }, 'Сайтът копира запитванията в HubSpot: контакт, фирма и сделка в „Sales Pipeline“. Смяната на статуса тук мести сделката: „Изпратена оферта“ → „Изпратено предложение“, „Поръчка“ → „Спечелена поръчка“ (със стойността), „Отказ“ → „Загубена / отложена“. Посоката е само от сайта към HubSpot. Ключът се пази само на сървъра.'),
+      hsBox,
       el('h2', {}, 'Google Analytics – оферти и поръчки'),
       el('p', { class: 'muted' }, 'С този ключ (GA4 → Администриране → Потоци от данни → Measurement Protocol API secrets) статусите „Изпратена оферта“ и „Поръчка“ се отчитат в GA4 като qualify_lead и close_convert_lead със стойността. Пази се само на сървъра.'),
       gaBox,
@@ -673,6 +696,7 @@
       el('h2', {}, 'Смяна на парола'), passForm);
     renderMailchimp(mcBox);
     renderAnalytics(gaBox);
+    renderHubspot(hsBox);
     try {
       const { backups } = await api('backups');
       backupsBox.replaceChildren(...(backups.length ? backups.map(name => {

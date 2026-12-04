@@ -116,6 +116,30 @@ switch ($action) {
         write_json_file(DATA_DIR . '/mailchimp.json', $cfg);
         json_response(['ok' => true]);
 
+    case 'hubspot-get':
+        $cfg = read_json_file(DATA_DIR . '/hubspot.json', []);
+        $t = (string) ($cfg['token'] ?? '');
+        json_response(['ok' => true, 'hasToken' => $t !== '', 'hint' => $t !== '' ? '…' . substr($t, -4) : '', 'mode' => in_array($cfg['mode'] ?? '', ['all', 'deals'], true) ? $cfg['mode'] : 'all']);
+
+    case 'hubspot-save':
+        $input = json_decode(file_get_contents('php://input') ?: '', true);
+        $cfg = read_json_file(DATA_DIR . '/hubspot.json', []);
+        $t = trim((string) ($input['token'] ?? ''));
+        if ($t !== '') {
+            if (!preg_match('/^pat-[a-z0-9]+-[a-f0-9-]{20,}$/i', $t)) json_response(['ok' => false, 'error' => 'Ключът изглежда невалиден (трябва да започва с pat-).'], 400);
+            $cfg['token'] = $t;
+        }
+        $cfg['mode'] = ($input['mode'] ?? '') === 'deals' ? 'deals' : 'all';
+        write_json_file(DATA_DIR . '/hubspot.json', $cfg);
+        json_response(['ok' => true]);
+
+    case 'hubspot-test':
+        $cfg = hubspot_config();
+        if (!$cfg) json_response(['ok' => false, 'error' => 'Въведете ключа на HubSpot.'], 400);
+        $r = hubspot_request($cfg, 'GET', '/crm/v3/pipelines/deals/default');
+        if ($r['code'] !== 200) json_response(['ok' => false, 'error' => 'HubSpot: ' . ($r['data']['message'] ?? ('грешка ' . $r['code']))], 400);
+        json_response(['ok' => true, 'pipeline' => $r['data']['label'] ?? '', 'stages' => count($r['data']['stages'] ?? [])]);
+
     case 'analytics-get':
         $cfg = read_json_file(DATA_DIR . '/analytics.json', []);
         $s = (string) ($cfg['ga4ApiSecret'] ?? '');
@@ -158,10 +182,15 @@ switch ($action) {
             if (($item['status'] ?? '') === 'Поръчка' && $value > 0 && empty($item['ga_close'])) {
                 $item['ga_close'] = ga4_send((string) ($item['ga_client_id'] ?? ''), 'close_convert_lead', $gaParams);
             }
+            // HubSpot: create or move the deal to the matching stage.
+            if (isset($input['status']) || array_key_exists('value', $input)) {
+                $hs = hubspot_sync_inquiry($item, true);
+                if ($hs) { $item = $hs + $item; $hsResult = $hs['hs_status'] ?? ''; }
+            }
         }
         unset($item);
         write_json_file($file, $list);
-        json_response(['ok' => true]);
+        json_response(['ok' => true, 'hubspot' => $hsResult ?? '']);
 
     case 'inquiries':
         json_response(['ok' => true, 'inquiries' => read_json_file(DATA_DIR . '/inquiries.json', [])]);

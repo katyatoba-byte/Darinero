@@ -106,6 +106,105 @@ function ga4_send(string $clientId, string $event, array $params = []): string {
     return $code >= 200 && $code < 300 ? 'sent' : 'HTTP ' . $code;
 }
 
+// ---------- HubSpot (token lives in darinero-data/hubspot.json, never in public content) ----------
+// One-way copy from the site to HubSpot: contact + company + deal per inquiry.
+// mode "all":   every new inquiry becomes a deal at "Получено запитване";
+// mode "deals": only inquiries marked "Изпратена оферта" or "Поръчка" in the admin go to HubSpot.
+// Stages of the default "Sales Pipeline" in the Darinero portal.
+const HS_STAGES = ['Ново' => 'qualifiedtobuy', 'Изпратена оферта' => 'decisionmakerboughtin', 'Поръчка' => 'closedwon', 'Отказ' => 'closedlost', 'Спам' => 'closedlost'];
+
+function hubspot_config(): ?array {
+    $cfg = read_json_file(DATA_DIR . '/hubspot.json', []);
+    if (!is_array($cfg) || empty($cfg['token'])) return null;
+    $cfg['mode'] = in_array($cfg['mode'] ?? '', ['all', 'deals'], true) ? $cfg['mode'] : 'all';
+    return $cfg;
+}
+
+function hubspot_request(array $cfg, string $method, string $path, ?array $body = null): array {
+    if (!function_exists('curl_init')) return ['code' => 0, 'data' => ['message' => 'PHP curl is not available']];
+    $ch = curl_init('https://api.hubapi.com' . $path);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $method, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12,
+        CURLOPT_HTTPHEADER => ['Authorization: Bearer ' . $cfg['token'], 'Content-Type: application/json'],
+    ]);
+    if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_UNICODE));
+    $raw = curl_exec($ch);
+    $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    curl_close($ch);
+    return ['code' => $code, 'data' => json_decode((string) $raw, true) ?: []];
+}
+
+function hubspot_find(array $cfg, string $object, string $prop, string $value): ?string {
+    if ($value === '') return null;
+    $r = hubspot_request($cfg, 'POST', "/crm/v3/objects/$object/search", ['filterGroups' => [['filters' => [['propertyName' => $prop, 'operator' => 'EQ', 'value' => $value]]]], 'limit' => 1]);
+    return $r['data']['results'][0]['id'] ?? null;
+}
+
+function hubspot_associate(array $cfg, string $from, string $fromId, string $to, string $toId): void {
+    hubspot_request($cfg, 'PUT', "/crm/v4/objects/$from/$fromId/associations/default/$to/$toId");
+}
+
+// Creates or updates the inquiry's contact, company and deal. Returns the fields to store on the inquiry
+// (hs_contact, hs_company, hs_deal, hs_status) or [] when nothing is to be done.
+function hubspot_sync_inquiry(array $q, bool $fromAdmin): array {
+    $cfg = hubspot_config();
+    if (!$cfg) return [];
+    $status = (string) ($q['status'] ?? 'Ново');
+    $hasDeal = !empty($q['hs_deal']);
+    if (!$hasDeal && $cfg['mode'] === 'deals' && !in_array($status, ['Изпратена оферта', 'Поръчка'], true)) return [];
+    if (!$hasDeal && $status === 'Спам') return [];
+    $out = [];
+    try {
+        // Contact
+        $cid = (string) ($q['hs_contact'] ?? '') ?: hubspot_find($cfg, 'contacts', 'email', (string) ($q['email'] ?? ''));
+        $name = trim((string) ($q['name'] ?? ''));
+        $parts = preg_split('/\s+/u', $name, 2);
+        $cprops = array_filter(['email' => $q['email'] ?? '', 'firstname' => $parts[0] ?? '', 'lastname' => $parts[1] ?? '', 'phone' => $q['phone'] ?? '', 'company' => $q['company'] ?? '']);
+        if ($cid) hubspot_request($cfg, 'PATCH', "/crm/v3/objects/contacts/$cid", ['properties' => $cprops]);
+        else {
+            $r = hubspot_request($cfg, 'POST', '/crm/v3/objects/contacts', ['properties' => $cprops]);
+            $cid = (string) ($r['data']['id'] ?? '');
+            if (!$cid) return ['hs_status' => 'Грешка (контакт): ' . substr((string) ($r['data']['message'] ?? $r['code']), 0, 160)];
+        }
+        $out['hs_contact'] = $cid;
+        // Company (by name)
+        $company = trim((string) ($q['company'] ?? ''));
+        $coid = (string) ($q['hs_company'] ?? '');
+        if (!$coid && $company !== '') {
+            $coid = (string) (hubspot_find($cfg, 'companies', 'name', $company) ?? '');
+            if (!$coid) { $r = hubspot_request($cfg, 'POST', '/crm/v3/objects/companies', ['properties' => ['name' => $company]]); $coid = (string) ($r['data']['id'] ?? ''); }
+            if ($coid) hubspot_associate($cfg, 'contacts', $cid, 'companies', $coid);
+        }
+        if ($coid) $out['hs_company'] = $coid;
+        // Deal
+        $value = (float) str_replace([',', ' '], ['.', ''], (string) ($q['value'] ?? ''));
+        $labels = ['product' => 'Продукт', 'occasion' => 'Повод', 'quantity' => 'Брой', 'budget' => 'Бюджет', 'deliveryDate' => 'Дата за доставка', 'personalization' => 'Персонализация', 'lookingFor' => 'Търсят', 'configuration' => 'Конфигурация', 'message' => 'Съобщение', 'source' => 'Форма', 'page' => 'Страница', 'referrer' => 'Дошъл от', 'utm_source' => 'UTM източник', 'utm_campaign' => 'UTM кампания'];
+        $desc = [];
+        foreach ($labels as $k => $l) if (!empty($q[$k])) $desc[] = $l . ': ' . $q[$k];
+        $dprops = array_filter([
+            'dealname' => trim(($company ?: $name) . ' – ' . ($q['product'] ?? '' ?: ($q['occasion'] ?? '' ?: 'запитване от сайта')), ' –'),
+            'pipeline' => 'default',
+            'dealstage' => HS_STAGES[$status] ?? 'qualifiedtobuy',
+            'amount' => $value > 0 ? (string) $value : null,
+            'description' => implode("\n", $desc),
+        ], fn($v) => $v !== null && $v !== '');
+        $did = (string) ($q['hs_deal'] ?? '');
+        if ($did) {
+            unset($dprops['dealname'], $dprops['description']);
+            $r = hubspot_request($cfg, 'PATCH', "/crm/v3/objects/deals/$did", ['properties' => $dprops]);
+        } else {
+            $r = hubspot_request($cfg, 'POST', '/crm/v3/objects/deals', ['properties' => $dprops]);
+            $did = (string) ($r['data']['id'] ?? '');
+            if ($did) { hubspot_associate($cfg, 'deals', $did, 'contacts', $cid); if ($coid) hubspot_associate($cfg, 'deals', $did, 'companies', $coid); }
+        }
+        if ($did) $out['hs_deal'] = $did;
+        $out['hs_status'] = $r['code'] >= 200 && $r['code'] < 300 ? 'ОК (' . date('d.m H:i') . ')' : 'Грешка (сделка): ' . substr((string) ($r['data']['message'] ?? $r['code']), 0, 160);
+    } catch (Throwable $e) {
+        $out['hs_status'] = 'Грешка: ' . substr($e->getMessage(), 0, 160);
+    }
+    return $out;
+}
+
 // ---------- Mailchimp (settings live in darinero-data/mailchimp.json, never in public content) ----------
 
 function mailchimp_config(): ?array {
