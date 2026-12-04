@@ -1,21 +1,24 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { analyticsConfigured, getConsent, setConsent } from '../analytics';
+import { getConsent, setConsent } from '../analytics';
+import { useContent } from '../content';
 
 // Shown only when an analytics or advertising ID is set in the admin panel.
 // Nothing is loaded or stored for measurement until the visitor chooses.
 export default function CookieConsent() {
+  const { settings } = useContent();
+  const configured = !!((settings.ga4Id || '').trim() || (settings.metaPixelId || '').trim());
   const [open, setOpen] = useState(false);
   const [details, setDetails] = useState(false);
   const [analytics, setAnalytics] = useState(true);
   const [marketing, setMarketing] = useState(false);
 
   useEffect(() => {
-    if (analyticsConfigured() && !getConsent()) setOpen(true);
+    if (configured && !getConsent()) setOpen(true);
     const reopen = () => { const c = getConsent(); setAnalytics(c?.analytics ?? true); setMarketing(c?.marketing ?? false); setDetails(true); setOpen(true); };
     window.addEventListener('darinero:cookie-settings', reopen);
     return () => window.removeEventListener('darinero:cookie-settings', reopen);
-  }, []);
+  }, [configured]);
 
   if (!open) return null;
   const save = (c: { analytics: boolean; marketing: boolean }) => { setConsent(c); setOpen(false); };
