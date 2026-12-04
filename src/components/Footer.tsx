@@ -91,19 +91,22 @@ const Footer = () => {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="Вашият имейл"
+                  aria-label="Вашият имейл за бюлетина"
+                  autoComplete="email"
                   className="bg-transparent border-none outline-none flex-grow text-sm placeholder:text-white/30"
                 />
                 <button type="submit" disabled={state === 'sending'} className="text-copper uppercase text-xs font-bold tracking-widest">OK</button>
               </form>
             )}
-            {state === 'error' && <p className="text-red-300 text-xs mt-2">Възникна грешка, опитайте отново.</p>}
+            {state === 'error' && <p role="alert" className="text-red-300 text-xs mt-2">Възникна грешка, опитайте отново.</p>}
           </div>
         </div>
 
-        <div className="pt-12 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-xs text-white/40 tracking-widest uppercase">
+        <div className="pt-12 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-xs text-white/60 tracking-widest uppercase">
           <p>© {new Date().getFullYear()} Даринеро ООД. Всички права запазени.</p>
-          <div className="mt-4 md:mt-0 flex gap-6">
+          <div className="mt-4 md:mt-0 flex flex-wrap justify-center gap-6">
             <Link to="/politika-za-poveritelnost" className="hover:text-copper transition-colors">Политика за поверителност</Link>
+            <Link to="/politika-za-biskvitki" className="hover:text-copper transition-colors">Политика за бисквитки</Link>
             {(settings.ga4Id || settings.metaPixelId) && (
               <button type="button" onClick={() => window.dispatchEvent(new Event('darinero:cookie-settings'))} className="uppercase tracking-widest hover:text-copper transition-colors">Бисквитки</button>
             )}

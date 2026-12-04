@@ -15,6 +15,9 @@ if (!is_array($input)) {
 if (!empty($input['website'])) {
     json_response(['ok' => true]);
 }
+if (!same_origin_request()) {
+    json_response(['ok' => false, 'error' => 'Невалидна заявка.'], 403);
+}
 
 $fields = [
     'source'        => ['Източник', 80],
@@ -50,9 +53,24 @@ foreach ($fields as $key => [, $max]) {
     $data[$key] = clean_text($input[$key] ?? '', $max);
 }
 
-if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
-    json_response(['ok' => false, 'error' => 'Моля, въведете валиден имейл адрес.'], 422);
+// Server-side validation (the browser checks the same, but never trust the browser).
+$errors = [];
+if (!valid_email($data['email'])) $errors[] = 'Моля, въведете валиден имейл адрес.';
+$isOffer = !empty($input['confirm']);
+if ($isOffer) {
+    if (mb_strlen($data['name']) < 2) $errors[] = 'Моля, въведете името си.';
+    if (mb_strlen($data['company']) < 2) $errors[] = 'Моля, въведете фирмата.';
 }
+if ($data['phone'] !== '' && !preg_match('/^[0-9 +()\/.\-]{6,25}$/', $data['phone'])) $errors[] = 'Моля, въведете валиден телефон.';
+if ($data['deliveryDate'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['deliveryDate'])) $errors[] = 'Моля, изберете дата за доставка.';
+if ($errors) {
+    json_response(['ok' => false, 'error' => $errors[0], 'errors' => $errors], 422);
+}
+
+// Likely spam: sent faster than a person can type, or a message full of links.
+// Stored as "Спам" (nothing is lost), but no e-mails, Mailchimp or HubSpot.
+$elapsed = isset($input['elapsed']) && is_numeric($input['elapsed']) ? (int) $input['elapsed'] : null;
+$spamReason = spam_reason($data, $elapsed);
 
 if (!rate_limit('inquiry', 6, 600)) {
     json_response(['ok' => false, 'error' => 'Изпратихте няколко запитвания за кратко време. Моля, опитайте след малко.'], 429);
@@ -61,7 +79,8 @@ if (!rate_limit('inquiry', 6, 600)) {
 ensure_data_dirs();
 
 $consent = !empty($input['consent']);
-$record = ['id' => bin2hex(random_bytes(6)), 'date' => date('c'), 'ip' => client_ip(), 'handled' => false, 'status' => 'Ново', 'consent' => $consent] + $data;
+$record = ['id' => bin2hex(random_bytes(6)), 'date' => date('c'), 'ip' => client_ip(), 'handled' => false, 'status' => $spamReason ? 'Спам' : 'Ново', 'consent' => $consent] + $data;
+if ($spamReason) $record['spam'] = $spamReason;
 
 // Store first, so nothing is lost even if e-mail delivery fails.
 $file = DATA_DIR . '/inquiries.json';
@@ -77,6 +96,10 @@ if ($fh) {
     flock($fh, LOCK_UN);
     fclose($fh);
     @chmod($file, 0640);
+}
+
+if ($spamReason) {
+    json_response(['ok' => true]);
 }
 
 // E-mail

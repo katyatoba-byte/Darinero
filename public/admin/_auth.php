@@ -18,6 +18,7 @@ header('X-Frame-Options: DENY');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header('Cache-Control: no-store');
+header('X-Robots-Tag: noindex, nofollow');
 
 const SESSION_TTL = 8 * 3600;
 
@@ -50,7 +51,11 @@ function check_csrf(string $token): bool {
 function login_locked(): bool {
     $attempts = read_json_file(DATA_DIR . '/login-attempts.json', []);
     $mine = array_filter($attempts[client_ip()] ?? [], fn($t) => $t > time() - 900);
-    return count($mine) >= 6;
+    if (count($mine) >= 6) return true;
+    // Many failures from many addresses at once = distributed attack: pause all logins for 15 minutes.
+    $all = 0;
+    foreach ($attempts as $times) $all += count(array_filter($times, fn($t) => $t > time() - 900));
+    return $all >= 40;
 }
 
 function record_failed_login(): void {
@@ -124,4 +129,25 @@ function current_user(): array {
     $u = user_find($id);
     return $u ? ['id' => $u['id'], 'name' => $u['name'], 'role' => $u['role'] ?? 'user', 'perms' => user_perms($u)]
         : ['id' => $id, 'name' => $id, 'role' => 'user', 'perms' => user_perms(['role' => 'user', 'perms' => []])];
+}
+
+// E-mails the office when someone signs in to the admin from an address not seen before for that user.
+function notify_new_login(string $userId, string $name): void {
+    $file = DATA_DIR . '/known-logins.json';
+    $known = read_json_file($file, []);
+    $ip = client_ip();
+    $key = $userId . '|' . $ip;
+    $isNew = empty($known[$key]);
+    $known[$key] = time();
+    // Forget addresses not used for 180 days.
+    foreach ($known as $k => $t) if ($t < time() - 180 * 86400) unset($known[$k]);
+    write_json_file($file, $known);
+    if (!$isNew || count($known) === 1) return;
+    $content = load_content();
+    $to = $content['settings']['inquiryEmail'] ?? '';
+    if (!filter_var($to, FILTER_VALIDATE_EMAIL)) $to = 'office@darinero.com';
+    $agent = substr((string) ($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 200);
+    @send_plain_mail($to, 'Вход в админ панела на darinero.com от нов адрес',
+        "Потребител: " . $name . "\nIP адрес: " . $ip . "\nБраузър: " . $agent . "\nВреме: " . date('d.m.Y H:i')
+        . "\n\nАко това не сте вие, сменете паролата веднага от админ панела (Mailchimp, версии и парола).");
 }

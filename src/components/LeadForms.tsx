@@ -7,7 +7,7 @@ import { track } from '../analytics';
 import { submitInquiry } from '../inquiry';
 
 const inputCls = 'w-full bg-transparent border-b border-navy/20 py-2 outline-none focus:border-copper transition-colors';
-const labelCls = 'text-[10px] uppercase tracking-widest font-bold text-navy/50';
+const labelCls = 'text-[11px] uppercase tracking-widest font-bold text-navy/70';
 
 export function Modal({ open, onClose, children, wide }: { open: boolean; onClose: () => void; children: React.ReactNode; wide?: boolean }) {
   useEffect(() => {
@@ -18,10 +18,18 @@ export function Modal({ open, onClose, children, wide }: { open: boolean; onClos
     document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [open, onClose]);
+  const boxRef = React.useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const back = document.activeElement as HTMLElement | null;
+    // Move keyboard focus into the dialog and return it when the dialog closes.
+    const t = setTimeout(() => boxRef.current?.querySelector<HTMLElement>('input:not([tabindex="-1"]), select, textarea, button')?.focus(), 50);
+    return () => { clearTimeout(t); back?.focus?.(); };
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[100] bg-navy/60 backdrop-blur-sm flex items-start md:items-center justify-center p-4 overflow-y-auto" onClick={onClose} role="dialog" aria-modal="true">
-      <div className={`relative bg-white w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} my-8 p-6 md:p-10 shadow-2xl`} onClick={e => e.stopPropagation()}>
+      <div ref={boxRef} className={`relative bg-white w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} my-8 p-6 md:p-10 shadow-2xl`} onClick={e => e.stopPropagation()}>
         <button type="button" onClick={onClose} className="absolute top-4 right-4 text-navy/50 hover:text-navy" aria-label="Затвори"><X size={24} /></button>
         {children}
       </div>
@@ -91,15 +99,15 @@ export function CatalogDownloadModal({ ctl, onOffer }: { ctl: ReturnType<typeof 
         </div>
       ) : (
         <form onSubmit={submit} onFocus={e => { const f = e.currentTarget; if (!f.dataset.started) { f.dataset.started = '1'; track('form_start', { form_name: 'catalog', catalog_id: catalog?.id }); } }} className="space-y-6">
-          <input type="text" value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
-          <div className="space-y-1"><label className={labelCls}>Име *</label><input required className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} autoComplete="name" /></div>
-          <div className="space-y-1"><label className={labelCls}>Фирма *</label><input required className={inputCls} value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} autoComplete="organization" /></div>
-          <div className="space-y-1"><label className={labelCls}>Служебен имейл *</label><input required type="email" className={inputCls} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} autoComplete="email" /></div>
+          <input type="text" value={form.website} onChange={e => setForm({ ...form, website: e.target.value })} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" name="website" />
+          <label className="block space-y-1"><span className={labelCls + ' block'}>Име *</span><input required className={inputCls} value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} autoComplete="name" /></label>
+          <label className="block space-y-1"><span className={labelCls + ' block'}>Фирма *</span><input required className={inputCls} value={form.company} onChange={e => setForm({ ...form, company: e.target.value })} autoComplete="organization" /></label>
+          <label className="block space-y-1"><span className={labelCls + ' block'}>Служебен имейл *</span><input required type="email" className={inputCls} value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} autoComplete="email" /></label>
           <label className="flex gap-3 items-start text-sm text-charcoal font-light">
             <input type="checkbox" className="mt-1 accent-copper" checked={form.consent} onChange={e => setForm({ ...form, consent: e.target.checked })} />
             <span><ConsentText /></span>
           </label>
-          {error && <p className="text-sm text-red-700">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <button type="submit" disabled={sending} className="btn-premium w-full bg-navy text-white hover:bg-copper disabled:opacity-60 flex items-center justify-center gap-2">
             <Download size={16} /> {sending ? 'Изпращане…' : 'Изтеглете каталога'}
           </button>
@@ -207,27 +215,27 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
   }
 
   const select = (k: keyof typeof empty, label: string, opts: string[]) => (
-    <div className="space-y-1">
-      <label className={labelCls}>{label} *</label>
+    <label className="block space-y-1">
+      <span className={labelCls + ' block'}>{label} *</span>
       <select required className={inputCls} value={form[k] as string} onChange={set(k)}>
         <option value="" disabled>— изберете —</option>
         {opts.map(o => <option key={o}>{o}</option>)}
       </select>
-    </div>
+    </label>
   );
 
   return (
     <form onSubmit={submit} onFocus={onStart} className="space-y-6">
-      <input type="text" value={form.website} onChange={set('website')} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" />
+      <input type="text" value={form.website} onChange={set('website')} tabIndex={-1} autoComplete="off" className="hidden" aria-hidden="true" name="website" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-1"><label className={labelCls}>Име *</label><input required className={inputCls} value={form.name} onChange={set('name')} autoComplete="name" /></div>
-        <div className="space-y-1"><label className={labelCls}>Фирма *</label><input required className={inputCls} value={form.company} onChange={set('company')} autoComplete="organization" /></div>
-        <div className="space-y-1"><label className={labelCls}>Служебен имейл *</label><input required type="email" className={inputCls} value={form.email} onChange={set('email')} autoComplete="email" /></div>
-        <div className="space-y-1"><label className={labelCls}>Телефон</label><input type="tel" className={inputCls} value={form.phone} onChange={set('phone')} autoComplete="tel" /></div>
+        <label className="block space-y-1"><span className={labelCls + ' block'}>Име *</span><input required className={inputCls} value={form.name} onChange={set('name')} autoComplete="name" /></label>
+        <label className="block space-y-1"><span className={labelCls + ' block'}>Фирма *</span><input required className={inputCls} value={form.company} onChange={set('company')} autoComplete="organization" /></label>
+        <label className="block space-y-1"><span className={labelCls + ' block'}>Служебен имейл *</span><input required type="email" className={inputCls} value={form.email} onChange={set('email')} autoComplete="email" /></label>
+        <label className="block space-y-1"><span className={labelCls + ' block'}>Телефон</span><input type="tel" className={inputCls} value={form.phone} onChange={set('phone')} autoComplete="tel" /></label>
         {select('occasion', 'Повод', OCCASIONS)}
         {select('quantity', 'Брой подаръци', QUANTITIES)}
         {select('budget', 'Бюджет на брой без ДДС', BUDGETS)}
-        <div className="space-y-1"><label className={labelCls}>Желана дата за доставка *</label><input required type="date" className={inputCls} value={form.deliveryDate} onChange={set('deliveryDate')} /></div>
+        <label className="block space-y-1"><span className={labelCls + ' block'}>Желана дата за доставка *</span><input required type="date" className={inputCls} value={form.deliveryDate} onChange={set('deliveryDate')} /></label>
       </div>
       {select('lookingFor', 'Какво търсите', LOOKING)}
       {form.product && (
@@ -248,12 +256,12 @@ export function OfferForm({ context, onDone }: { context?: OfferContext; onDone?
           ))}
         </div>
       </fieldset>
-      <div className="space-y-1"><label className={labelCls}>Допълнителна информация</label><textarea rows={3} className={inputCls + ' resize-none'} value={form.message} onChange={set('message')} /></div>
+      <label className="block space-y-1"><span className={labelCls + ' block'}>Допълнителна информация</span><textarea rows={3} className={inputCls + ' resize-none'} value={form.message} onChange={set('message')} /></label>
       <label className="flex gap-3 items-start text-sm text-charcoal font-light">
         <input type="checkbox" className="mt-1 accent-copper" checked={form.consent} onChange={e => setForm(f => ({ ...f, consent: e.target.checked }))} />
         <span><ConsentText /></span>
       </label>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       <button type="submit" disabled={sending} className="btn-premium w-full bg-navy text-white hover:bg-copper disabled:opacity-60">
         {sending ? 'Изпращане…' : 'Получете персонална оферта'}
       </button>

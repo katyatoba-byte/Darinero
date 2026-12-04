@@ -24,11 +24,11 @@ export default function CookieConsent() {
   const save = (c: { analytics: boolean; marketing: boolean }) => { setConsent(c); setOpen(false); };
   const btn = 'px-5 py-3 text-xs uppercase tracking-widest font-bold transition-colors';
   return (
-    <div role="dialog" aria-label="Бисквитки" className="fixed bottom-0 inset-x-0 z-[100] bg-white border-t border-navy/10 shadow-[0_-10px_30px_rgba(0,0,0,0.08)]">
+    <div role="dialog" aria-labelledby="cookie-title" className="fixed bottom-0 inset-x-0 z-[100] bg-white border-t border-navy/10 shadow-[0_-10px_30px_rgba(0,0,0,0.08)]">
       <div className="max-w-6xl mx-auto px-6 py-6 flex flex-col lg:flex-row lg:items-center gap-6">
         <div className="flex-1 text-sm text-charcoal leading-relaxed">
-          <p className="font-bold text-navy mb-1">Бисквитки</p>
-          <p>Използваме бисквитки за статистика на посещенията и, ако разрешите, за измерване на рекламите ни. Сайтът работи и без тях. <Link to="/politika-za-poveritelnost" className="text-copper underline">Повече информация</Link></p>
+          <p id="cookie-title" className="font-bold text-navy mb-1">Бисквитки</p>
+          <p>Използваме бисквитки за статистика на посещенията и, ако разрешите, за измерване на рекламите ни. Сайтът работи и без тях. <Link to="/politika-za-biskvitki" className="text-copper underline">Политика за бисквитки</Link></p>
           {details && (
             <div className="mt-4 space-y-2">
               <label className="flex items-center gap-3"><input type="checkbox" checked disabled /> Необходими – винаги включени</label>
@@ -41,7 +41,7 @@ export default function CookieConsent() {
           {details
             ? <button type="button" className={`${btn} bg-navy text-white hover:bg-copper`} onClick={() => save({ analytics, marketing })}>Запази избора</button>
             : <button type="button" className={`${btn} border border-navy/20 text-navy hover:border-copper`} onClick={() => setDetails(true)}>Настройки</button>}
-          <button type="button" className={`${btn} border border-navy/20 text-navy hover:border-copper`} onClick={() => save({ analytics: false, marketing: false })}>Само необходимите</button>
+          <button type="button" className={`${btn} bg-navy text-white hover:bg-copper`} onClick={() => save({ analytics: false, marketing: false })}>Само необходимите</button>
           <button type="button" className={`${btn} bg-copper text-white hover:bg-navy`} onClick={() => save({ analytics: true, marketing: true })}>Приемам всички</button>
         </div>
       </div>

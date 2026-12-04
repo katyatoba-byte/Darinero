@@ -37,6 +37,8 @@ export interface SiteSettings {
   priceVatNote?: string;
   ga4Id?: string;
   metaPixelId?: string;
+  companyId?: string;
+  privacyUpdated?: string;
   bannerEnabled?: boolean;
   bannerText?: string;
   bannerButton?: string;

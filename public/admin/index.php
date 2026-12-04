@@ -43,6 +43,7 @@ $u = user_find($uid);
 if ($u && password_verify((string) ($_POST['password'] ?? ''), $u['hash'])) {
 $_SESSION['user'] = $u['id'];
             clear_failed_logins();
+            notify_new_login($u['id'], (string) ($u['name'] ?? $u['id']));
             session_regenerate_id(true);
             $_SESSION['admin'] = true;
             $_SESSION['at'] = time();

@@ -29,10 +29,11 @@ export async function submitInquiry(data: InquiryPayload): Promise<{ ok: boolean
     const res = await fetch('/api/inquiry.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...data, page: window.location.pathname, ...getUtm(), ga_client_id: gaClientId() }),
+      body: JSON.stringify({ ...data, page: window.location.pathname, ...getUtm(), ga_client_id: gaClientId(), elapsed: Math.round(performance.now()) }),
     });
     const json = await res.json().catch(() => null);
     if (res.ok && json?.ok) return { ok: true };
+    if (res.status === 429) return { ok: false, error: json?.error || 'Твърде много опити за кратко време. Моля, опитайте след малко.' };
     return { ok: false, error: json?.error || 'Възникна грешка. Моля, опитайте отново или ни пишете на имейл.' };
   } catch {
     return { ok: false, error: 'Няма връзка със сървъра. Моля, опитайте отново или ни пишете на имейл.' };

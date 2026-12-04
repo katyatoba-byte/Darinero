@@ -13,7 +13,13 @@ let pixelLoaded = false;
 let lastPage = '';
 
 export function getConsent(): Consent | null {
-  try { const v = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null'); return v && typeof v === 'object' ? v : null; } catch { return null; }
+  try {
+    const v = JSON.parse(localStorage.getItem(CONSENT_KEY) || 'null');
+    if (!v || typeof v !== 'object') return null;
+    // Ask again after 12 months.
+    if (typeof v.at === 'number' && Date.now() - v.at > 365 * 864e5) { localStorage.removeItem(CONSENT_KEY); return null; }
+    return v;
+  } catch { return null; }
 }
 
 function gtag(..._args: unknown[]) { w.dataLayer.push(arguments); }
@@ -51,6 +57,20 @@ function apply(c: Consent | null) {
     });
   }
   if (c?.marketing && pixelId) loadPixel();
+  // Consent withdrawn: stop measuring at once and remove the measurement cookies.
+  if (gaLoaded && !c?.analytics) {
+    gtag('consent', 'update', { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  }
+  if (pixelLoaded && !c?.marketing && w.fbq) w.fbq('consent', 'revoke');
+  if (!c?.analytics) clearCookies(/^_ga/);
+  if (!c?.marketing) clearCookies(/^(_fbp|_fbc|_gcl)/);
+}
+
+function clearCookies(re: RegExp) {
+  const host = location.hostname.replace(/^www\./, '');
+  document.cookie.split(';').map(x => x.split('=')[0].trim()).filter(n => re.test(n)).forEach(n => {
+    for (const d of ['', '; domain=' + host, '; domain=.' + host]) document.cookie = n + '=; Max-Age=0; path=/' + d;
+  });
 }
 
 export function setConsent(c: Consent) {

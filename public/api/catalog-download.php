@@ -12,6 +12,10 @@ if (!is_array($input)) {
     json_response(['ok' => false, 'error' => 'Невалидна заявка.'], 400);
 }
 
+if (!same_origin_request()) {
+    json_response(['ok' => false, 'error' => 'Невалидна заявка.'], 403);
+}
+
 $content = load_content();
 $catalogId = clean_text($input['catalogId'] ?? '', 80);
 $catalog = null;
@@ -39,7 +43,7 @@ $data = [
     'utm_campaign' => clean_text($input['utm_campaign'] ?? '', 100),
 ];
 
-if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
+if (!valid_email($data['email'])) {
     json_response(['ok' => false, 'error' => 'Моля, въведете валиден имейл адрес.'], 422);
 }
 if (!$data['repeat'] && ($data['name'] === '' || $data['company'] === '')) {

@@ -17,6 +17,7 @@ const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const Catalogs = lazy(() => import('./pages/Catalogs'));
 const ThemePage = lazy(() => import('./pages/ThemePage'));
 const Privacy = lazy(() => import('./pages/Privacy'));
+const CookiePolicy = lazy(() => import('./pages/CookiePolicy'));
 const Resources = lazy(() => import('./pages/Resources'));
 const ResourceDetail = lazy(() => import('./pages/ResourceDetail'));
 
@@ -56,6 +57,7 @@ const PageMeta = () => {
       categories: 'Корпоративни подаръчни кутии – всички продукти',
       katalozi: 'Каталози с корпоративни подаръци – идеи и цени',
       'politika-za-poveritelnost': 'Политика за поверителност',
+      'politika-za-biskvitki': 'Политика за бисквитки',
       resursi: 'Наръчник за корпоративни подаръци – ресурси',
     };
     let page = fixed[section] || '';
@@ -92,9 +94,10 @@ export default function App() {
     <Router>
       <ScrollToTop />
       <PageMeta />
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[200] focus:bg-white focus:text-navy focus:px-4 focus:py-2 focus:shadow-lg">Към съдържанието</a>
       <div className="min-h-screen flex flex-col">
         <Navbar />
-        <div className="flex-grow">
+        <div className="flex-grow" id="main" tabIndex={-1}>
           <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -109,6 +112,7 @@ export default function App() {
             <Route path="/product/:id" element={<ProductDetail />} />
             <Route path="/katalozi" element={<Catalogs />} />
             <Route path="/politika-za-poveritelnost" element={<Privacy />} />
+            <Route path="/politika-za-biskvitki" element={<CookiePolicy />} />
             <Route path="/resursi" element={<Resources />} />
             <Route path="/resursi/:id" element={<ResourceDetail />} />
             {themePages.filter(t => t.id && !t.hidden).map(t => (

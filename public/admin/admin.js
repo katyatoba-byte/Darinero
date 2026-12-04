@@ -194,6 +194,8 @@
     { key: 'siteDescription', label: 'Описание за Google (до ~160 символа)', type: 'textarea', rows: 3 },
     { key: 'ga4Id', label: 'Google Analytics 4 – Measurement ID (G-…); празно = без статистика и без банер за бисквитки', type: 'text', half: true },
     { key: 'metaPixelId', label: 'Meta Pixel ID (по избор)', type: 'text', half: true },
+    { key: 'companyId', label: 'ЕИК на Даринеро ООД (показва се в политиките за поверителност и бисквитки)', type: 'text', half: true },
+    { key: 'privacyUpdated', label: 'Дата на последна промяна на политиките (напр. 04.12.2026)', type: 'text', half: true },
     { key: 'priceVatNote', label: 'Надпис след цените на продуктите (напр. „без ДДС“; празно = без надпис)', type: 'text' },
     { key: 'instagram', label: 'Instagram линк (празно = скрит)', type: 'text' },
     { key: 'facebook', label: 'Facebook линк (празно = скрит)', type: 'text' },

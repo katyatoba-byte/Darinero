@@ -313,3 +313,30 @@ function clean_text($value, int $maxLen): string {
     $s = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $s) ?? '';
     return mb_substr(trim($s), 0, $maxLen);
 }
+
+// Public forms accept requests only from darinero.com itself (blocks most scripted spam).
+// Requests without an Origin header (old browsers, privacy add-ons) are still accepted.
+function same_origin_request(): bool {
+    $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+    if ($origin === '' || $origin === 'null') return true;
+    $host = parse_url($origin, PHP_URL_HOST) ?: '';
+    return in_array(strtolower($host), ['darinero.com', 'www.darinero.com', 'localhost', '127.0.0.1'], true);
+}
+
+function valid_email(string $email): bool {
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return false;
+    $domain = strtolower(substr(strrchr($email, '@') ?: '', 1));
+    // Must be a real-looking domain with a dot and a 2+ letter ending.
+    return (bool) preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $domain);
+}
+
+// Returns why an inquiry looks like spam, or '' when it looks genuine.
+function spam_reason(array $data, ?int $elapsedMs): string {
+    if ($elapsedMs !== null && $elapsedMs >= 0 && $elapsedMs < 2500) return 'изпратено за под 2,5 секунди';
+    $text = ($data['message'] ?? '') . ' ' . ($data['name'] ?? '') . ' ' . ($data['company'] ?? '');
+    if (preg_match_all('~https?://|www\.~i', $text) > 2) return 'много линкове в съобщението';
+    if (preg_match('~<a\s|\[url=|\[link=~i', $text)) return 'HTML линкове в съобщението';
+    if (preg_match('~https?://~i', ($data['name'] ?? '') . ($data['company'] ?? ''))) return 'линк в името или фирмата';
+    return '';
+}
+

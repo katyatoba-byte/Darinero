@@ -51,7 +51,7 @@ const Navbar = () => {
         </div>
 
         {/* Mobile Toggle */}
-        <button className={`md:hidden ${scrolled ? 'text-navy' : 'text-white'}`} onClick={() => setIsOpen(!isOpen)}>
+        <button type="button" className={`md:hidden ${scrolled ? 'text-navy' : 'text-white'}`} onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Затвори менюто' : 'Отвори менюто'} aria-expanded={isOpen} aria-controls="mobile-menu">
           {isOpen ? <X size={28} /> : <Menu size={28} />}
         </button>
       </div>
@@ -63,6 +63,7 @@ const Navbar = () => {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
+            id="mobile-menu"
             className="absolute top-full left-0 w-full bg-white border-t border-softgray shadow-xl md:hidden"
           >
             <div className="flex flex-col p-8 space-y-6">
