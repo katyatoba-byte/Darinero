@@ -1639,6 +1639,7 @@ function renderStock() {
         FIN ? el('td', { class: 'num' }, num(it.unitCost) === null || qty <= 0 ? '' : money(qty * num(it.unitCost))) : null,
         el('td', { class: 'nowrap muted' }, fmtDate(lastMove(it)))))
         : emptyRow(FIN ? 6 : 4, D.stock.length ? 'Няма артикули по този филтър.' : 'Складът е празен. Добавете артикул или въведете фактура с ред „→ Към склада“.'))))),
+    stockReportCard(),
     audit.length ? el('section', { class: 'card' }, el('h3', {}, 'Доставени поръчки – компоненти без фактура / без „Получено“'),
       el('p', { class: 'muted small' }, 'Всеки компонент на доставена поръчка трябва да е заприходен по фактура. „Получено“ сменя статуса; „Без фактура – ОК“ маркира покупки в брой или собствен труд, за да не излизат повече тук.'),
       el('div', { class: 'table-wrap' }, el('table', { class: 'tbl' },
@@ -1659,6 +1660,89 @@ function renderStock() {
         el('td', {}, (MOVE_KINDS.find(x => x[0] === m.kind) || [, '—'])[1]),
         el('td', { class: 'num strong ' + (moveQty(m) < 0 ? 'bad' : 'good') }, (moveQty(m) > 0 ? '+' : '') + nf0.format(moveQty(m))),
         el('td', {}, m.projectId && byId('projects', m.projectId) ? el('a', { href: '#order/' + m.projectId, onclick: e => e.stopPropagation() }, m.ref || byId('projects', m.projectId).title) : (m.ref || '')))) : emptyRow(5, 'Още няма движения.'))))));
+}
+
+// Справка за период: начална наличност, приход, разход, крайна наличност и стойност.
+function stockReport(from, to) {
+  return (D.stock || []).map(it => {
+    let open = 0, inn = 0, out = 0;
+    for (const m of it.moves || []) {
+      const d = isISO(m.date) ? m.date : '';
+      const q = moveQty(m);
+      if (!d || d < from) { open += q; continue; }
+      if (d > to) continue;
+      if (q >= 0) inn += q; else out += -q;
+    }
+    const close = open + inn - out;
+    const price = num(it.unitCost);
+    return { it, open, inn, out, close, price, value: price === null ? null : close * price };
+  }).filter(r => r.open || r.inn || r.out || r.close)
+    .sort((a, b) => String(a.it.title || '').localeCompare(String(b.it.title || ''), 'bg'));
+}
+function stockReportCard() {
+  const now = new Date(), pm = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  if (!ui.repFrom) { ui.repFrom = `${pm.getFullYear()}-${pad(pm.getMonth() + 1)}-01`; const last = new Date(pm.getFullYear(), pm.getMonth() + 1, 0); ui.repTo = `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`; }
+  const box = el('div');
+  const setMonth = (y, m) => { ui.repFrom = `${y}-${pad(m)}-01`; const l = new Date(y, m, 0); ui.repTo = `${y}-${pad(m)}-${pad(l.getDate())}`; draw(); };
+  const draw = () => {
+    const rows = stockReport(ui.repFrom, ui.repTo);
+    const tot = rows.reduce((a, r) => { a.value += r.value || 0; return a; }, { value: 0 });
+    const ym = ui.repFrom.slice(0, 7);
+    put(box,
+      el('div', { class: 'tools', style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:10px' },
+        el('label', { class: 'field', style: 'margin:0' }, el('span', { class: 'muted small', style: 'display:block' }, 'Месец'),
+          el('input', { type: 'month', value: ym, onchange: e => { const [y, m] = e.target.value.split('-').map(Number); if (y && m) setMonth(y, m); } })),
+        el('label', { class: 'field', style: 'margin:0' }, el('span', { class: 'muted small', style: 'display:block' }, 'или от'), el('input', { type: 'date', value: ui.repFrom, onchange: e => { ui.repFrom = e.target.value; draw(); } })),
+        el('label', { class: 'field', style: 'margin:0' }, el('span', { class: 'muted small', style: 'display:block' }, 'до'), el('input', { type: 'date', value: ui.repTo, onchange: e => { ui.repTo = e.target.value; draw(); } })),
+        el('button', { class: 'secondary', type: 'button', onclick: () => stockReportCSV(ui.repFrom, ui.repTo) }, 'Изтегли за Excel (CSV)'),
+        el('button', { class: 'ghost', type: 'button', onclick: () => stockReportPrint(ui.repFrom, ui.repTo) }, 'Печат / PDF')),
+      el('div', { class: 'table-wrap' }, el('table', { class: 'tbl' },
+        el('thead', {}, el('tr', {}, ['Артикул', 'Мярка', 'Начална наличност', 'Приход', 'Разход', 'Крайна наличност', 'Цена / бр.', 'Стойност'].map((h, i) => FIN || i < 6 ? el('th', { class: i >= 2 ? 'num' : '' }, h) : null))),
+        el('tbody', {}, rows.length ? rows.map(r => el('tr', { class: 'click', onclick: () => openStockItem(r.it) },
+          el('td', {}, r.it.title), el('td', {}, r.it.unit || 'бр.'),
+          el('td', { class: 'num' }, nf0.format(r.open)), el('td', { class: 'num' }, r.inn ? '+' + nf0.format(r.inn) : '—'), el('td', { class: 'num' }, r.out ? '−' + nf0.format(r.out) : '—'),
+          el('td', { class: 'num strong' }, nf0.format(r.close)),
+          FIN ? el('td', { class: 'num' }, r.price === null ? '—' : money(r.price)) : null,
+          FIN ? el('td', { class: 'num' }, r.value === null ? '—' : money(r.value)) : null)) : emptyRow(FIN ? 8 : 6, 'Няма движения и наличности за периода.')),
+        rows.length && FIN ? el('tfoot', {}, el('tr', {}, el('td', { colspan: 7 }, el('b', {}, `Стойност на склада към ${fmtDate(ui.repTo)}`)), el('td', { class: 'num' }, el('b', {}, money(tot.value))))) : null)));
+  };
+  draw();
+  return el('section', { class: 'card' }, el('h3', {}, 'Справка за счетоводството'),
+    el('p', { class: 'muted small' }, 'Изберете месец (или период). Начална наличност = всичко преди периода; приход и разход = движенията в периода; крайна наличност = към последния ден. Изтеглете за Excel или отпечатайте като PDF – с „Детайли“ вътре са и всички движения.'), box);
+}
+function stockReportMoves(from, to) {
+  return (D.stock || []).flatMap(it => (it.moves || []).filter(m => isISO(m.date) && m.date >= from && m.date <= to).map(m => ({ it, m })))
+    .sort((a, b) => a.m.date.localeCompare(b.m.date) || String(a.it.title).localeCompare(String(b.it.title), 'bg'));
+}
+function stockReportCSV(from, to) {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const n = v => v === null || v === undefined ? '' : String(Math.round(v * 100) / 100).replace('.', ',');
+  const rows = stockReport(from, to);
+  const L = [[`Даринеро ООД – складова справка ${fmtDate(from)} – ${fmtDate(to)}`], [],
+    ['Артикул', 'Мярка', 'Доставчик', 'Начална наличност', 'Приход', 'Разход', 'Крайна наличност', ...(FIN ? ['Цена / бр. без ДДС', 'Стойност без ДДС'] : [])],
+    ...rows.map(r => [r.it.title, r.it.unit || 'бр.', r.it.supplier || '', n(r.open), n(r.inn), n(r.out), n(r.close), ...(FIN ? [n(r.price), n(r.value)] : [])]),
+    ...(FIN ? [['', '', '', '', '', '', '', 'Общо', n(rows.reduce((a, r) => a + (r.value || 0), 0))]] : []),
+    [], ['Детайли – движения за периода'], ['Дата', 'Артикул', 'Движение', 'Количество', 'Основание', 'Поръчка'],
+    ...stockReportMoves(from, to).map(({ it, m }) => [fmtDate(m.date), it.title, (MOVE_KINDS.find(x => x[0] === m.kind) || [, ''])[1], n(moveQty(m)), m.ref || '', m.projectId ? ((byId('projects', m.projectId) || {}).title || m.projectId) : ''])];
+  const csv = '﻿' + L.map(r => r.map(q).join(';')).join('\r\n');
+  const a = el('a', { href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })), download: `Склад Даринеро ${from} – ${to}.csv` });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function stockReportPrint(from, to) {
+  const rows = stockReport(from, to);
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const tr = c => '<tr>' + c.map((x, i) => `<td${i >= 2 ? ' class="n"' : ''}>${esc(x)}</td>`).join('') + '</tr>';
+  const tot = rows.reduce((a, r) => a + (r.value || 0), 0);
+  const html = `<!doctype html><html><head><meta charset="utf-8"><title>Складова справка ${fmtDate(from)} – ${fmtDate(to)}</title><style>body{font:12px Arial,sans-serif;margin:24px}h1{font-size:16px;margin:0 0 4px}h2{font-size:13px;margin:22px 0 6px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}.n{text-align:right}p{margin:0 0 12px;color:#555}</style></head><body>
+<h1>Даринеро ООД – складова справка</h1><p>Период: ${fmtDate(from)} – ${fmtDate(to)} · Склад: Котовск 12, Русе · Изготвена: ${fmtDate(todayISO())}</p>
+<table><tr><th>Артикул</th><th>Мярка</th><th class="n">Начална</th><th class="n">Приход</th><th class="n">Разход</th><th class="n">Крайна</th>${FIN ? '<th class="n">Цена</th><th class="n">Стойност</th>' : ''}</tr>
+${rows.map(r => tr([r.it.title, r.it.unit || 'бр.', nf0.format(r.open), nf0.format(r.inn), nf0.format(r.out), nf0.format(r.close), ...(FIN ? [r.price === null ? '' : money(r.price), r.value === null ? '' : money(r.value)] : [])])).join('')}
+${FIN ? `<tr><td colspan="7"><b>Общо стойност към ${fmtDate(to)}</b></td><td class="n"><b>${money(tot)}</b></td></tr>` : ''}</table>
+<h2>Движения за периода</h2><table><tr><th>Дата</th><th>Артикул</th><th>Движение</th><th class="n">Количество</th><th>Основание</th></tr>
+${stockReportMoves(from, to).map(({ it, m }) => tr([fmtDate(m.date), it.title, (MOVE_KINDS.find(x => x[0] === m.kind) || [, ''])[1], nf0.format(moveQty(m)), m.ref || ''])).join('')}</table>
+<script>window.onload=()=>window.print()<\/script></body></html>`;
+  const w = window.open('', '_blank'); if (!w) { toast('Разрешете изскачащите прозорци, за да отпечатате.'); return; }
+  w.document.write(html); w.document.close();
 }
 
 function moveRows(it, redraw) {
