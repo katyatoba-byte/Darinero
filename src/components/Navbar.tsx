@@ -3,6 +3,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useContent } from '../content';
+import { HOLIDAYS_MENU_FROM, holidayLinks } from '../holidays';
+
+type NavItem = { name: string; path: string; items?: { name: string; path: string }[]; all?: string };
 
 const EVENTS_PATH = '/category/event-boxes';
 // "Събития" menu. An entry shows only while its page exists and is not hidden in the admin.
@@ -21,10 +24,12 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const { themePages, products } = useContent();
-  const [eventsOpen, setEventsOpen] = useState(false);
-  const eventLinks = EVENT_LINKS.filter(({ path }) => path.startsWith('/product/')
+  const [openMenu, setOpenMenu] = useState('');
+  const exists = ({ path }: { path: string }) => path.startsWith('/product/')
     ? products.some(p => p.id === path.slice(9))
-    : themePages.some(t => t.id === path.slice(1) && !t.hidden));
+    : themePages.some(t => t.id === path.slice(1) && !t.hidden);
+  const now = new Date();
+  const holidays = now >= HOLIDAYS_MENU_FROM ? holidayLinks(now).filter(exists) : [];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -36,15 +41,17 @@ const Navbar = () => {
 
   useEffect(() => {
     setIsOpen(false);
-    setEventsOpen(false);
+    setOpenMenu('');
   }, [location]);
 
-  const navLinks = [
+  const navLinks: NavItem[] = [
     { name: 'Начало', path: '/' },
     { name: 'Каталог', path: '/katalozi' },
-    { name: 'КОЛЕДНИ ПОДАРЪЦИ', path: '/category/christmas-brands' },
+    holidays.length > 0
+      ? { name: 'Празници', path: holidays[0].path, items: holidays }
+      : { name: 'КОЛЕДНИ ПОДАРЪЦИ', path: '/category/christmas-brands' },
     { name: 'Case Studies', path: '/case-studies' },
-    { name: 'Събития', path: EVENTS_PATH },
+    { name: 'Събития', path: EVENTS_PATH, items: EVENT_LINKS.filter(exists), all: 'Всички подаръци за събития' },
     { name: 'За нас', path: '/about' },
     { name: 'Контакт', path: '/contact' },
   ];
@@ -59,31 +66,31 @@ const Navbar = () => {
         {/* Desktop Nav */}
         <div className="hidden xl:flex items-center space-x-6 2xl:space-x-9 ml-8">
           {navLinks.map((link) => (
-            link.path === EVENTS_PATH && eventLinks.length > 0 ? (
+            link.items?.length ? (
               <div
-                key={link.path}
+                key={link.name}
                 className="relative"
-                onMouseEnter={() => setEventsOpen(true)}
-                onMouseLeave={() => setEventsOpen(false)}
-                onFocus={() => setEventsOpen(true)}
-                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setEventsOpen(false); }}
-                onKeyDown={e => { if (e.key === 'Escape') setEventsOpen(false); }}
+                onMouseEnter={() => setOpenMenu(link.name)}
+                onMouseLeave={() => setOpenMenu('')}
+                onFocus={() => setOpenMenu(link.name)}
+                onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpenMenu(''); }}
+                onKeyDown={e => { if (e.key === 'Escape') setOpenMenu(''); }}
               >
                 <Link
                   to={link.path}
                   aria-haspopup="true"
-                  aria-expanded={eventsOpen}
+                  aria-expanded={openMenu === link.name}
                   className={`flex items-center gap-1 text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${location.pathname === link.path ? 'text-copper' : scrolled ? 'text-navy' : 'text-white'}`}
                 >
-                  {link.name} <ChevronDown size={14} className={`transition-transform ${eventsOpen ? 'rotate-180' : ''}`} />
+                  {link.name} <ChevronDown size={14} className={`transition-transform ${openMenu === link.name ? 'rotate-180' : ''}`} />
                 </Link>
-                {eventsOpen && (
+                {openMenu === link.name && (
                   <div className="absolute left-1/2 -translate-x-1/2 top-full pt-4 z-50">
-                    <ul className="bg-white shadow-xl border border-gray-100 min-w-[320px] py-3">
-                      {eventLinks.map(ev => (
+                    <ul className="bg-white shadow-xl border border-gray-100 min-w-[220px] py-3">
+                      {link.items.map(ev => (
                         <li key={ev.path}><Link to={ev.path} className="block px-6 py-2.5 text-sm text-navy whitespace-nowrap hover:bg-offwhite hover:text-copper transition-colors">{ev.name}</Link></li>
                       ))}
-                      <li className="border-t border-gray-100 mt-2 pt-2"><Link to={EVENTS_PATH} className="block px-6 py-2.5 text-xs uppercase tracking-widest font-bold text-copper">Всички подаръци за събития →</Link></li>
+                      {link.all && <li className="border-t border-gray-100 mt-2 pt-2"><Link to={link.path} className="block px-6 py-2.5 text-xs uppercase tracking-widest font-bold text-copper whitespace-nowrap">{link.all} →</Link></li>}
                     </ul>
                   </div>
                 )}
@@ -116,11 +123,11 @@ const Navbar = () => {
           >
             <div className="flex flex-col p-8 space-y-6">
               {navLinks.map((link) => (
-                <React.Fragment key={link.path}>
+                <React.Fragment key={link.name}>
                   <Link to={link.path} className="text-xl font-serif text-navy hover:text-copper transition-colors">{link.name}</Link>
-                  {link.path === EVENTS_PATH && eventLinks.length > 0 && (
+                  {link.items && link.items.length > 0 && (
                     <div className="pl-4 border-l-2 border-copper/30 space-y-3">
-                      {eventLinks.map(ev => <Link key={ev.path} to={ev.path} className="block text-base text-navy hover:text-copper">{ev.name}</Link>)}
+                      {link.items.map(ev => <Link key={ev.path} to={ev.path} className="block text-base text-navy hover:text-copper">{ev.name}</Link>)}
                     </div>
                   )}
                 </React.Fragment>
