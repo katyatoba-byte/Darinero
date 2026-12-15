@@ -150,7 +150,7 @@ function faq_schema(array $faqs): ?array {
 }
 
 function nav_html(): string {
-    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Case Studies', '/concepts' => 'Концепции', '/about' => 'За нас', '/contact' => 'Контакт'];
+    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Case Studies', '/category/event-boxes' => 'Подаръци за събития', '/concepts' => 'Концепции', '/about' => 'За нас', '/contact' => 'Контакт'];
     $h = '<nav aria-label="Основна навигация"><ul>';
     foreach ($links as $href => $label) $h .= '<li><a href="' . e($href) . '">' . e($label) . '</a></li>';
     return $h . '</ul></nav>';
@@ -348,7 +348,7 @@ function render_route(string $path, array $c): array {
             if (!empty($cs['results'])) $h .= $ttl('resultsTitle', 'Резултати и въздействие') . ul($cs['results']);
             if (!empty($cs['services'])) $h .= '<h2>Какво направихме</h2>' . ul($cs['services']);
             $events = array_values(array_filter(array_map('trim', $cs['events'] ?? []), 'strlen'));
-            if ($events) $h .= $ttl('eventsTitle', 'За какви поводи е подходящо') . ul($events) . rich_text((string) ($cs['eventsNote'] ?? ''));
+            if ($events) $h .= $ttl('eventsTitle', 'За какви поводи е подходящо') . '<ul>' . implode('', array_map(fn($x) => '<li>' . inline_links($x) . '</li>', $events)) . '</ul>' . rich_text((string) ($cs['eventsNote'] ?? ''));
             $faqs = array_values(array_filter($cs['faqs'] ?? [], fn($f) => !empty($f['question']) && !empty($f['answer'])));
             if ($faqs) {
                 $h .= '<h2>Често задавани въпроси</h2>';

@@ -166,7 +166,7 @@ export default function CaseStudyDetail() {
           <section className="mb-24">
             <h2 className="text-3xl mb-8 border-b border-gray-100 pb-4">{cs.eventsTitle || 'За какви поводи е подходящо'}</h2>
             <ul className="flex flex-wrap gap-3 mb-8">
-              {events.map((x: string) => <li key={x} className="bg-offwhite px-5 py-3 text-navy">{x}</li>)}
+              {events.map((x: string) => <li key={x} className="bg-offwhite px-5 py-3 text-navy">{inline(x)}</li>)}
             </ul>
             {cs.eventsNote && <FormattedText text={cs.eventsNote} />}
           </section>
