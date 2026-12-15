@@ -41,12 +41,12 @@ const Navbar = () => {
         <div className="hidden xl:flex items-center space-x-6 2xl:space-x-9 ml-8">
           {navLinks.map((link) => (
             <Link
-                  key={link.path}
-                to={link.path}
-                className={`text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${scrolled ? (location.pathname === link.path ? 'text-copper' : 'text-navy') : (location.pathname === link.path ? 'text-copper' : 'text-white')}`}
-              >
-                {link.name}
-              </Link>
+              key={link.path}
+              to={link.path}
+              className={`text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${scrolled ? (location.pathname === link.path ? 'text-copper' : 'text-navy') : (location.pathname === link.path ? 'text-copper' : 'text-white')}`}
+            >
+              {link.name}
+            </Link>
           ))}
         </div>
 
@@ -70,11 +70,11 @@ const Navbar = () => {
               {navLinks.map((link) => (
                 <Link
                   key={link.path}
-                    to={link.path}
-                    className="text-xl font-serif text-navy hover:text-copper transition-colors"
-                  >
-                    {link.name}
-                  </Link>
+                  to={link.path}
+                  className="text-xl font-serif text-navy hover:text-copper transition-colors"
+                >
+                  {link.name}
+                </Link>
               ))}
             </div>
           </motion.div>
