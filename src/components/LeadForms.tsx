@@ -28,8 +28,8 @@ export function Modal({ open, onClose, children, wide }: { open: boolean; onClos
   }, [open]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[100] bg-navy/60 backdrop-blur-sm flex items-start md:items-center justify-center p-4 overflow-y-auto" onClick={onClose} role="dialog" aria-modal="true">
-      <div ref={boxRef} className={`relative bg-white w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} my-8 p-6 md:p-10 shadow-2xl`} onClick={e => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[100] bg-navy/60 backdrop-blur-sm flex items-start justify-center p-4 overflow-y-auto" onClick={onClose} role="dialog" aria-modal="true">
+      <div ref={boxRef} className={`relative bg-white w-full ${wide ? 'max-w-3xl' : 'max-w-xl'} my-8 md:my-auto p-6 md:p-10 shadow-2xl`} onClick={e => e.stopPropagation()}>
         <button type="button" onClick={onClose} className="absolute top-4 right-4 text-navy/50 hover:text-navy" aria-label="Затвори"><X size={24} /></button>
         {children}
       </div>

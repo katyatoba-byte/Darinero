@@ -74,18 +74,33 @@ function by_id(array $list, string $id): ?array {
     return null;
 }
 
-// Paragraph text with "•" bullet lines turned into a list.
+// Escaped text where [label](/path) becomes a link to another page of the site.
+function inline_links(string $s): string {
+    return preg_replace('#\[([^\]\[]+)\]\((/(?!/)[A-Za-z0-9/_\-]*)\)#u', '<a href="$2">$1</a>', e($s)) ?? e($s);
+}
+function strip_links(string $s): string {
+    return preg_replace('#\[([^\]\[]+)\]\((/(?!/)[A-Za-z0-9/_\-]*)\)#u', '$1', $s) ?? $s;
+}
+// "Реализирани проекти" on category and theme pages.
+function related_cases_html(array $ids, array $c): string {
+    $cases = array_values(array_filter(array_map(fn($cid) => by_id($c['caseStudies'] ?? [], trim((string) $cid)), $ids)));
+    if (!$cases) return '';
+    return '<h2>Вижте реализиран наш проект</h2><ul>' . implode('', array_map(fn($cs) => '<li><a href="/case-study/' . e($cs['id']) . '">' . e($cs['title'] ?? '') . '</a> – ' . e($cs['shortSummary'] ?? '') . '</li>', $cases)) . '</ul>';
+}
+
+// Paragraph text with "•" bullet lines turned into a list. "## " starts a subheading.
 function rich_text(string $text): string {
     $out = ''; $list = [];
     $flush = function () use (&$out, &$list) {
-        if ($list) { $out .= '<ul>' . implode('', array_map(fn($l) => '<li>' . e($l) . '</li>', $list)) . '</ul>'; $list = []; }
+        if ($list) { $out .= '<ul>' . implode('', array_map(fn($l) => '<li>' . inline_links($l) . '</li>', $list)) . '</ul>'; $list = []; }
     };
     foreach (preg_split('/\n+/', $text) ?: [] as $line) {
         $line = trim($line);
         if ($line === '') continue;
         if (str_starts_with($line, '•')) { $list[] = trim(mb_substr($line, 1)); continue; }
         $flush();
-        $out .= '<p>' . e($line) . '</p>';
+        if (str_starts_with($line, '## ')) { $out .= '<h3>' . e(trim(substr($line, 3))) . '</h3>'; continue; }
+        $out .= '<p>' . inline_links($line) . '</p>';
     }
     $flush();
     return $out;
@@ -224,7 +239,7 @@ function render_route(string $path, array $c): array {
             foreach (preg_split('/\n\s*\n/u', trim((string) ($cat['longDescription'] ?? ''))) as $para) if (trim($para) !== '') $h .= '<p>' . e(trim($para)) . '</p>';
             $h .= '<ul>';
             foreach ($products as $p) $h .= '<li><h2><a href="/product/' . e($p['id']) . '">' . e($p['title']) . '</a></h2><p>' . e($p['positioning'] ?? '') . '</p></li>';
-            $page['html'] = $h . '</ul>';
+            $page['html'] = $h . '</ul>' . related_cases_html($cat['relatedCaseStudies'] ?? [], $c);
             $page['schema'][] = breadcrumbs([$home, ['Каталог', '/categories'], [$cat['title'], '/category/' . $id]]);
             $page['schema'][] = ['@type' => 'ItemList', 'name' => $cat['title'], 'itemListElement' => array_map(fn($p, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'url' => SITE_URL . '/product/' . $p['id'], 'name' => $p['title']], $products, array_keys($products))];
             break;
@@ -316,8 +331,8 @@ function render_route(string $path, array $c): array {
         case 'case-study':
             $cs = by_id($c['caseStudies'] ?? [], $id);
             if (!$cs) break;
-            $page['title'] = $cs['title'] . $suffix;
-            $page['description'] = trim_text($cs['shortSummary'] ?? '') ?: trim_text((string) ($cs['summary'] ?? ''));
+            $page['title'] = (trim((string) ($cs['seoTitle'] ?? '')) !== '' ? $cs['seoTitle'] : $cs['title']) . $suffix;
+            $page['description'] = trim_text((string) ($cs['metaDescription'] ?? '')) ?: trim_text($cs['shortSummary'] ?? '') ?: trim_text((string) ($cs['summary'] ?? ''));
             $page['image'] = abs_url($cs['image'] ?? ($cs['cardImage'] ?? ''));
             $page['type'] = 'article';
             $h = '<article><h1>' . e($cs['title']) . '</h1>';
@@ -326,11 +341,20 @@ function render_route(string $path, array $c): array {
             $h .= '<dl>';
             foreach ($facts as $k => $v) if ($v !== '') $h .= '<dt>' . e($k) . '</dt><dd>' . e($v) . '</dd>';
             $h .= '</dl>';
-            $h .= '<h2>Резюме</h2>' . rich_text((string) ($cs['summary'] ?? ''));
-            $h .= '<h2>Предизвикателството</h2>' . rich_text((string) ($cs['challenge'] ?? ''));
-            $h .= '<h2>Нашето решение</h2>' . rich_text((string) ($cs['solution'] ?? ''));
-            if (!empty($cs['results'])) $h .= '<h2>Резултати и въздействие</h2>' . ul($cs['results']);
+            $ttl = fn(string $k, string $d) => '<h2>' . e(trim((string) ($cs[$k] ?? '')) ?: $d) . '</h2>';
+            $h .= $ttl('summaryTitle', 'Резюме') . rich_text((string) ($cs['summary'] ?? ''));
+            $h .= $ttl('challengeTitle', 'Предизвикателството') . rich_text((string) ($cs['challenge'] ?? ''));
+            $h .= $ttl('solutionTitle', 'Нашето решение') . rich_text((string) ($cs['solution'] ?? ''));
+            if (!empty($cs['results'])) $h .= $ttl('resultsTitle', 'Резултати и въздействие') . ul($cs['results']);
             if (!empty($cs['services'])) $h .= '<h2>Какво направихме</h2>' . ul($cs['services']);
+            $events = array_values(array_filter(array_map('trim', $cs['events'] ?? []), 'strlen'));
+            if ($events) $h .= $ttl('eventsTitle', 'За какви поводи е подходящо') . ul($events) . rich_text((string) ($cs['eventsNote'] ?? ''));
+            $faqs = array_values(array_filter($cs['faqs'] ?? [], fn($f) => !empty($f['question']) && !empty($f['answer'])));
+            if ($faqs) {
+                $h .= '<h2>Често задавани въпроси</h2>';
+                foreach ($faqs as $f) $h .= '<h3>' . e($f['question']) . '</h3>' . rich_text((string) $f['answer']);
+                if ($fq = faq_schema(array_map(fn($f) => ['question' => $f['question'], 'answer' => strip_links((string) $f['answer'])], $faqs))) $page['schema'][] = $fq;
+            }
             if (!empty($cs['testimonial']['text'])) {
                 $h .= '<blockquote><p>' . e($cs['testimonial']['text']) . '</p><footer>' . e(trim(($cs['testimonial']['author'] ?? '') . ', ' . ($cs['testimonial']['company'] ?? ''), ', ')) . '</footer></blockquote>';
             }
@@ -340,9 +364,13 @@ function render_route(string $path, array $c): array {
                 foreach (($cs['feedbackImages'] ?? []) as $fi) $h .= '<img src="' . e($fi) . '" alt="Обратна връзка от клиента" loading="lazy">';
             }
             $imgs = array_values(array_unique(array_filter(array_merge([$cs['image'] ?? ''], $cs['gallery'] ?? []))));
-            foreach ($imgs as $i => $src) $h .= '<figure><img src="' . e($src) . '" alt="' . e($cs['title'] . ' – снимка ' . ($i + 1)) . '" loading="lazy"></figure>';
+            $alts = [];
+            if (!empty($cs['image'])) $alts[$cs['image']] = $cs['imageAlt'] ?? '';
+            foreach ($cs['gallery'] ?? [] as $i => $src) $alts[$src] = ($alts[$src] ?? '') ?: ($cs['galleryAlts'][$i] ?? '');
+            foreach ($imgs as $i => $src) $h .= '<figure><img src="' . e($src) . '" alt="' . e(($alts[$src] ?? '') ?: $cs['title'] . ' – снимка ' . ($i + 1)) . '" loading="lazy"></figure>';
             if ($imgs) $page['schema'][] = ['@type' => 'ImageGallery', 'name' => $cs['title'], 'image' => array_map('abs_url', $imgs)];
-            $page['html'] = $h . '<p><a href="/contact">Искате подобен резултат? Изпратете запитване</a></p></article>';
+            if (!empty($cs['ctaBottomTitle'])) $h .= '<h2>' . e($cs['ctaBottomTitle']) . '</h2>' . rich_text((string) ($cs['ctaBottomText'] ?? ''));
+            $page['html'] = $h . '<p><a href="/contact">' . e(($cs['ctaBottom'] ?? '') ?: 'Искате подобен резултат? Изпратете запитване') . '</a></p></article>';
             $page['schema'][] = breadcrumbs([$home, ['Case Studies', '/case-studies'], [$cs['title'], '/case-study/' . $id]]);
             $page['schema'][] = array_filter([
                 '@type' => 'Article', 'headline' => mb_substr($cs['title'], 0, 110), 'description' => $page['description'],
@@ -535,6 +563,7 @@ function render_route(string $path, array $c): array {
                 $h .= '<p>Категории: ';
                 $h .= implode(' · ', array_map(fn($rc) => '<a href="/category/' . e($rc['id']) . '">' . e($rc['title'] ?? '') . '</a>', $relc)) . '</p>';
             }
+            $h .= related_cases_html($tp['relatedCaseStudies'] ?? [], $c);
             $cats = array_values(array_filter($c['catalogs'] ?? [], fn($x) => ($x['status'] ?? '') === 'active' && (($x['occasion'] ?? '') === $section || ($x['link'] ?? '') === $section)));
             if ($cats) {
                 $h .= '<h2>Каталози</h2><ul>';

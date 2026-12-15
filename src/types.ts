@@ -30,6 +30,7 @@ export interface Category {
   image: string;
   seoTitle?: string;
   metaDescription?: string;
+  relatedCaseStudies?: string[];
 }
 
 export interface Item {

@@ -4,6 +4,7 @@ import { useParams, Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
 import { useContent } from '../content';
+import RelatedCases from '../components/RelatedCases';
 
 const CategoryDetail = () => {
   const { categories: CATEGORIES, products: PRODUCTS } = useContent();
@@ -269,6 +270,7 @@ const CategoryDetail = () => {
           )}
         </div>
       </section>
+      <RelatedCases ids={category.relatedCaseStudies} />
     </main>
   );
 };

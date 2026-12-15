@@ -76,7 +76,7 @@ const PageMeta = () => {
       if (r) { page = r.seoTitle || r.title; description = r.metaDescription || r.answer || description; }
     } else if (section === 'case-study') {
       const cs = caseStudies.find(x => x.id === id);
-      if (cs) { page = cs.title; description = cs.shortSummary || description; }
+      if (cs) { page = cs.seoTitle || cs.title; description = cs.metaDescription || cs.shortSummary || description; }
     }
     document.title = page ? `${page} | DARINERO` : settings.siteTitle;
     trackPageView(pathname);

@@ -22,6 +22,24 @@ export interface CaseStudy {
   occasion?: string;
   quantity?: string;
   services?: string[];
+  // Optional extras – a case study without them looks exactly as before.
+  seoTitle?: string;
+  metaDescription?: string;
+  imageAlt?: string;
+  galleryAlts?: string[];
+  summaryTitle?: string;
+  challengeTitle?: string;
+  solutionTitle?: string;
+  resultsTitle?: string;
+  eventsTitle?: string;
+  events?: string[];
+  eventsNote?: string;
+  faqs?: { question: string; answer: string }[];
+  ctaTop?: string;
+  ctaMiddle?: string;
+  ctaBottomTitle?: string;
+  ctaBottomText?: string;
+  ctaBottom?: string;
 }
 
 export interface SiteSettings {
@@ -86,6 +104,7 @@ export interface ThemePage {
   sections?: { heading: string; text: string }[];
   relatedProducts?: string[];
   relatedCategories?: string[];
+  relatedCaseStudies?: string[];
   footer?: boolean;
 }
 
