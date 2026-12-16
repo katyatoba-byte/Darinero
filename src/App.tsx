@@ -2,6 +2,7 @@ import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import BackToTop from './components/BackToTop';
 import Home from './pages/Home';
 import { ssrMain, ssrPath } from './ssr';
 // Every page except the home page is loaded on demand, so the first visit downloads less JavaScript.
@@ -122,6 +123,7 @@ export default function App() {
           </Suspense>
         </div>
         <Footer />
+        <BackToTop />
       </div>
       <CookieConsent />
     </Router>
