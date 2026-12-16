@@ -49,8 +49,8 @@ const Navbar = () => {
     holidays.length > 0
       ? { name: 'Празници', path: holidays[0].path, items: holidays }
       : { name: 'КОЛЕДНИ ПОДАРЪЦИ', path: '/category/christmas-brands' },
-    { name: 'Проекти', path: '/case-studies' },
     { name: 'Събития', path: EVENTS_PATH, items: EVENT_LINKS.filter(exists), all: 'Всички подаръци за събития' },
+    { name: 'Проекти', path: '/case-studies' },
     { name: 'За нас', path: '/about' },
     { name: 'Контакт', path: '/contact' },
   ];
