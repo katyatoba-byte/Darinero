@@ -1,6 +1,4 @@
-// "Празници" menu: takes the place of "КОЛЕДНИ ПОДАРЪЦИ" when the Christmas orders end,
-// and always lists the nearest holiday first.
-export const HOLIDAYS_MENU_FROM = new Date(2026, 11, 21);
+// "Празници" menu: always lists the nearest holiday first.
 const CHRISTMAS_LAST_ORDER_DAY = 20;
 
 /** Orthodox Easter (valid 1900–2099). */

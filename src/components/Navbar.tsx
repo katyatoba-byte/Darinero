@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronDown, Menu, X } from 'lucide-react';
 import { useContent } from '../content';
-import { HOLIDAYS_MENU_FROM, holidayLinks } from '../holidays';
+import { holidayLinks } from '../holidays';
 
 type NavItem = { name: string; path: string; items?: { name: string; path: string }[]; all?: string };
 
@@ -28,8 +28,7 @@ const Navbar = () => {
   const exists = ({ path }: { path: string }) => path.startsWith('/product/')
     ? products.some(p => p.id === path.slice(9))
     : themePages.some(t => t.id === path.slice(1) && !t.hidden);
-  const now = new Date();
-  const holidays = now >= HOLIDAYS_MENU_FROM ? holidayLinks(now).filter(exists) : [];
+  const holidays = holidayLinks(new Date()).filter(exists);
 
   useEffect(() => {
     const handleScroll = () => {
