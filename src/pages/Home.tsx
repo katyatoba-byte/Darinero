@@ -247,24 +247,24 @@ const Home = () => {
               <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Доверие</span>
               <h2 className="text-4xl md:text-5xl mb-8 text-navy">Доказани резултати в мащаб</h2>
               <p className="text-lg text-charcoal font-light mb-12 leading-relaxed">
-                Работим с лидери в IT сектора, банковото дело и фармацията, за които качеството и точността не подлежат на компромис.
+                Работим с компании от банковото дело, производството и фармацията, за които качеството и точността не подлежат на компромис.
               </p>
               <div className="grid grid-cols-2 gap-12">
                 <div>
-                  <p className="text-5xl font-serif text-navy mb-2">300+</p>
-                  <p className="text-xs uppercase tracking-widest text-navy/40 font-bold">Служители в проект</p>
+                  <p className="text-5xl font-serif text-navy mb-2">935</p>
+                  <p className="text-xs uppercase tracking-widest text-navy/60 font-bold">Комплекта в един проект</p>
                 </div>
                 <div>
-                  <p className="text-5xl font-serif text-navy mb-2">3</p>
-                  <p className="text-xs uppercase tracking-widest text-navy/40 font-bold">Седмици реализация</p>
+                  <p className="text-5xl font-serif text-navy mb-2">1–3</p>
+                  <p className="text-xs uppercase tracking-widest text-navy/60 font-bold">Седмици за изработка</p>
                 </div>
                 <div>
-                  <p className="text-5xl font-serif text-navy mb-2">100%</p>
-                  <p className="text-xs uppercase tracking-widest text-navy/40 font-bold">Успешна доставка</p>
+                  <p className="text-5xl font-serif text-navy mb-2">15</p>
+                  <p className="text-xs uppercase tracking-widest text-navy/60 font-bold">Броя минимална поръчка</p>
                 </div>
                 <div>
-                  <p className="text-5xl font-serif text-navy mb-2">24/7</p>
-                  <p className="text-xs uppercase tracking-widest text-navy/40 font-bold">Логистичен контрол</p>
+                  <p className="text-5xl font-serif text-navy mb-2">1</p>
+                  <p className="text-xs uppercase tracking-widest text-navy/60 font-bold">Работен ден за оферта</p>
                 </div>
               </div>
             </div>
@@ -283,18 +283,18 @@ const Home = () => {
       </section>
 
       {/* Final CTA */}
-      <section className="py-40 bg-white text-center px-6">
+      <section className="py-20 bg-white text-center px-6">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           className="max-w-4xl mx-auto"
         >
-          <h2 className="text-5xl md:text-7xl mb-12 leading-tight text-navy">Нека създадем нещо, което <span className="italic">ще се запомни</span></h2>
+          <h2 className="text-5xl md:text-7xl mb-10 leading-tight text-navy">Нека създадем нещо, което <span className="italic">ще се запомни</span></h2>
           <Link to="/contact" className="btn-premium text-xl px-12 py-6 bg-navy text-white hover:bg-copper">
             Заяви концепция
           </Link>
-          <p className="mt-8 text-navy/40 text-sm uppercase tracking-widest">Персонална оферта до 1 работен ден</p>
+          <p className="mt-10 text-navy/60 text-sm uppercase tracking-widest">Персонална оферта до 1 работен ден</p>
         </motion.div>
       </section>
     </main>
