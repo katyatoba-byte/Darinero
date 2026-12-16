@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Coffee, Cookie, Leaf, Sparkles, Cake, UserPlus, Award, Send, ChevronDown } from 'lucide-react';
+import { Snowflake, Flower2, Sun, Leaf, Cake, UserPlus, Award, Send, ChevronDown } from 'lucide-react';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { ConsentText } from '../components/LeadForms';
 import { useContent } from '../content';
@@ -10,15 +10,15 @@ import { track } from '../analytics';
 
 // Monthly office box + year-round employee gifts. The text is mirrored for search engines in public/_seo.php (case 'kutia-za-ofisa').
 const CONTENTS = [
-  { icon: Coffee, title: 'Кафе и чай', text: 'Подбрани кафета и чайове за общата кухня.' },
-  { icon: Cookie, title: 'Нещо сладко', text: 'Шоколад, бисквити и дребни изкушения за споделяне.' },
-  { icon: Leaf, title: 'Български вкусове', text: 'Гурме продукти от малки български производители.' },
-  { icon: Sparkles, title: 'Сезонен акцент', text: 'Различна изненада според месеца и празниците в него.' },
+  { icon: Snowflake, title: 'Зима', text: 'Чай, горещ шоколад, мед, подправки и сладки за студените дни.' },
+  { icon: Flower2, title: 'Пролет', text: 'Билкови чайове, ядки, сушени плодове и свежи вкусове.' },
+  { icon: Sun, title: 'Лято', text: 'Студен чай, сиропи, лимонади и леки закуски за споделяне.' },
+  { icon: Leaf, title: 'Есен', text: 'Прясно изпечено кафе, сладка, бисквити и домашни вкусове.' },
 ];
 const STEPS = [
-  { title: 'Разказвате ни за екипа', text: 'Колко сте, какво обичате и какво не бива да има в кутията.' },
-  { title: 'Подготвяме предложение', text: 'Съдържание и месечна цена според броя хора и бюджета ви.' },
-  { title: 'Доставяме всеки месец', text: 'Кутията пристига в офиса, без да поръчвате отново.' },
+  { title: 'Определяте месечен бюджет', text: 'Една сума за целия офис. Казвате ни и колко сте, какво обичате и какво не бива да има.' },
+  { title: 'Ние избираме продуктите', text: 'Всеки месец подбираме различни неща според сезона, в рамките на бюджета ви.' },
+  { title: 'Доставяме в офиса', text: 'Кутията пристига всеки месец, без да поръчвате отново.' },
 ];
 const OCCASIONS = [
   { icon: Cake, title: 'Рождени дни', text: 'Подарък за всеки колега, с картичка с неговото име.' },
@@ -31,12 +31,13 @@ const LEVELS = [
   { price: 35, name: 'Специален повод', text: 'По-богата кутия за юбилеи и важни моменти.' },
 ];
 const FAQS = [
-  { question: 'Колко струва кутията за офиса?', answer: 'Цената зависи от броя хора и съдържанието. Кажете ни колко сте и какъв е месечният ви бюджет и ще ви изпратим предложение до 1 работен ден.' },
-  { question: 'Еднакво ли е съдържанието всеки месец?', answer: 'Не е задължително. Можем да сменяме продуктите всеки месец или да запазим любимите на екипа.' },
+  { question: 'Колко струва кутията за офиса?', answer: 'Колкото решите. Вие определяте месечния бюджет за целия офис, а ние подбираме продуктите в неговите рамки. Изпращаме конкретно предложение до 1 работен ден.' },
+  { question: 'Еднакво ли е съдържанието всеки месец?', answer: 'Не. Всеки месец избираме различни продукти според сезона. Ако екипът си хареса нещо, кажете ни и ще го включим отново.' },
   { question: 'Може ли кутията да е с нашето лого?', answer: 'Да. Можем да добавим логото ви върху кутията, картичката или етикетите. Уточняваме вариантите в офертата.' },
   { question: 'Можем ли да добавим и подаръци за рождени дни?', answer: 'Да. Подаръците за рождени дни, нови служители и лични поводи могат да вървят заедно с кутията за офиса или отделно.' },
 ];
 const TEAM = ['до 20', '21–50', '51–100', '101–300', 'над 300'];
+const BUDGETS = ['до 50 €', '50–100 €', '100–200 €', 'над 200 €', 'Още не знаем'];
 const WANTS = ['Месечна кутия за офиса', 'Рождени дни на служители', 'Нови служители', 'Лични поводи'];
 const input = 'w-full bg-transparent border-b border-navy/20 py-2 outline-none focus:border-copper transition-colors';
 const label = 'text-[11px] uppercase tracking-widest font-bold text-navy/70 block';
@@ -45,7 +46,7 @@ const eur = (n: number) => n.toLocaleString('bg-BG') + ' €';
 const OfficeBox = () => {
   const { settings } = useContent();
   const lead = getRememberedLead();
-  const [form, setForm] = useState({ name: lead?.name || '', company: lead?.company || '', email: lead?.email || '', phone: '', employees: '', message: '', consent: false, website: '' });
+  const [form, setForm] = useState({ name: lead?.name || '', company: lead?.company || '', email: lead?.email || '', phone: '', employees: '', budget: '', message: '', consent: false, website: '' });
   const [wants, setWants] = useState<string[]>([WANTS[0]]);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
@@ -55,18 +56,19 @@ const OfficeBox = () => {
   const [level, setLevel] = useState(20);
   const gifts = Math.max(0, people) + Math.max(0, joiners);
 
-  const set = (k: 'name' | 'company' | 'email' | 'phone' | 'employees' | 'message' | 'website') => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [k]: e.target.value }));
+  const set = (k: 'name' | 'company' | 'email' | 'phone' | 'employees' | 'budget' | 'message' | 'website') => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setForm(f => ({ ...f, [k]: e.target.value }));
   const toForm = () => { track('quote_click', { location: 'kutia-za-ofisa' }); document.getElementById('plan')?.scrollIntoView({ behavior: 'smooth' }); };
   const useCalc = () => {
     setWants(w => Array.from(new Set([...w, WANTS[1], ...(joiners > 0 ? [WANTS[2]] : [])])));
     setForm(f => ({ ...f, employees: people <= 20 ? TEAM[0] : people <= 50 ? TEAM[1] : people <= 100 ? TEAM[2] : people <= 300 ? TEAM[3] : TEAM[4], message: `Калкулатор: ${gifts} подаръка годишно × ${eur(level)} = ${eur(gifts * level)} без ДДС.` }));
     toForm();
   };
+  const wantsBox = wants.includes(WANTS[0]);
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!wants.length) { setError('Моля, изберете поне едно от предложенията.'); return; }
     setError(''); setState('sending');
-    const r = await submitInquiry({ source: 'Кутия за офиса', ...form, product: wants.join(', '), occasion: 'месечен план', occasionSlug: 'kutia-za-ofisa', confirm: true });
+    const r = await submitInquiry({ source: 'Кутия за офиса', ...form, budget: wantsBox && form.budget ? `${form.budget} на месец за офиса` : '', product: wants.join(', '), occasion: 'месечен план', occasionSlug: 'kutia-za-ofisa', confirm: true });
     if (!r.ok) { setState('idle'); setError(r.error || ''); return; }
     track('generate_lead', { lead_source: 'Кутия за офиса', quantity_range: form.employees });
     setState('sent');
@@ -79,7 +81,7 @@ const OfficeBox = () => {
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
             <Breadcrumbs items={[{ label: 'Кутия за офиса' }]} />
             <h1 className="text-4xl md:text-6xl mb-8">Кутия за офиса, доставена всеки месец</h1>
-            <p className="text-xl text-charcoal font-light leading-relaxed mb-10">Кафе, чай, нещо сладко и български вкусове за целия екип. Уговаряме се веднъж, а ние подбираме, опаковаме и доставяме всеки месец.</p>
+            <p className="text-xl text-charcoal font-light leading-relaxed mb-10">Определяте месечен бюджет за целия офис. Всеки месец получавате различни продукти според сезона, подбрани и доставени от нас.</p>
             <button type="button" onClick={toForm} className="btn-premium bg-navy text-white hover:bg-copper">Поискайте месечен план</button>
           </motion.div>
           <div className="aspect-[4/3] overflow-hidden shadow-xl">
@@ -90,8 +92,8 @@ const OfficeBox = () => {
 
       <section className="section-padding bg-white">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-4xl md:text-5xl mb-4">Какво може да има вътре</h2>
-          <p className="text-charcoal font-light mb-12">Примерно съдържание. Точните продукти избираме заедно с вас.</p>
+          <h2 className="text-4xl md:text-5xl mb-4">Различна кутия за всеки сезон</h2>
+          <p className="text-charcoal font-light mb-12">Примерни продукти. Съдържанието се сменя всеки месец и е за споделяне от целия екип.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">
             {CONTENTS.map(c => (
               <div key={c.title} className="border-t border-navy/10 pt-8">
@@ -182,11 +184,16 @@ const OfficeBox = () => {
                 <label className="block"><span className={label}>Фирма *</span><input required className={input} value={form.company} onChange={set('company')} autoComplete="organization" /></label>
                 <label className="block"><span className={label}>Служебен имейл *</span><input required type="email" className={input} value={form.email} onChange={set('email')} autoComplete="email" /></label>
                 <label className="block"><span className={label}>Телефон</span><input type="tel" className={input} value={form.phone} onChange={set('phone')} autoComplete="tel" /></label>
-                <label className="block md:col-span-2"><span className={label}>Хора в офиса *</span>
+                <label className="block"><span className={label}>Хора в офиса *</span>
                   <select required className={input} value={form.employees} onChange={set('employees')}><option value="" disabled>— изберете —</option>{TEAM.map(t => <option key={t}>{t}</option>)}</select>
                 </label>
+                {wantsBox && (
+                  <label className="block"><span className={label}>Месечен бюджет за офиса без ДДС *</span>
+                    <select required className={input} value={form.budget} onChange={set('budget')}><option value="" disabled>— изберете —</option>{BUDGETS.map(t => <option key={t}>{t}</option>)}</select>
+                  </label>
+                )}
               </div>
-              <label className="block"><span className={label}>Месечен бюджет, предпочитания, алергии</span><textarea rows={3} className={input + ' resize-none'} value={form.message} onChange={set('message')} /></label>
+              <label className="block"><span className={label}>Предпочитания, алергии, въпроси</span><textarea rows={3} className={input + ' resize-none'} value={form.message} onChange={set('message')} /></label>
               <label className="flex gap-3 items-start text-sm text-charcoal font-light"><input type="checkbox" className="mt-1 accent-copper" checked={form.consent} onChange={e => setForm(f => ({ ...f, consent: e.target.checked }))} /><span><ConsentText /></span></label>
               {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
               <button type="submit" disabled={state === 'sending'} className="btn-premium w-full bg-navy text-white hover:bg-copper disabled:opacity-60">{state === 'sending' ? 'Изпращане…' : 'Поискайте месечен план'}</button>

@@ -23,7 +23,7 @@ const Home = () => {
           </div>
           <div>
             <h2 className="text-4xl md:text-5xl mb-8 leading-tight text-navy">Кутия за офиса, доставена всеки месец</h2>
-            <p className="text-lg text-charcoal font-light leading-relaxed mb-10">Кафе, чай, нещо сладко и български вкусове за целия екип. Уговаряме се веднъж, а ние подбираме, опаковаме и доставяме всеки месец.</p>
+            <p className="text-lg text-charcoal font-light leading-relaxed mb-10">Определяте месечен бюджет за целия офис. Всеки месец получавате различни продукти според сезона, подбрани и доставени от нас.</p>
             <Link to="/kutia-za-ofisa" className="btn-premium bg-navy text-white hover:bg-copper inline-block">Вижте кутията за офиса</Link>
           </div>
         </div>

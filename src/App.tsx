@@ -65,7 +65,7 @@ const PageMeta = () => {
     };
     let page = fixed[section] || '';
     let description = settings.siteDescription;
-    if (section === 'kutia-za-ofisa') description = 'Месечна кутия за офиса с кафе, чай, сладки и български вкусове за екипа. Плюс подаръци за рождени дни и нови служители. Поискайте месечен план.';
+    if (section === 'kutia-za-ofisa') description = 'Определяте месечен бюджет и всеки месец получавате различни сезонни продукти за целия офис. Поискайте месечен план от DARINERO.';
     if (section === 'category') {
       const c = categories.find(x => x.id === id);
       if (c) { page = c.seoTitle || c.title; description = c.metaDescription || c.description || description; }
