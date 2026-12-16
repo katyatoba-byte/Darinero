@@ -269,20 +269,12 @@ const Home = () => {
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-4">
-                <div className="aspect-square bg-white border border-softgray flex items-center justify-center p-12 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all shadow-sm">
-                  <span className="text-2xl font-bold italic opacity-20 text-navy">IT CORP</span>
-                </div>
-                <div className="aspect-[3/4] overflow-hidden border border-softgray shadow-sm">
-                  <img src="/images/koncepcia-vip-shokoladova-kutia.jpg" alt="Box detail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                </div>
+              <div className="aspect-[3/4] overflow-hidden border border-softgray shadow-sm">
+                <img src="/images/koncepcia-vip-shokoladova-kutia.jpg" alt="Кутия с ръчно правени коледни бонбони" loading="lazy" className="w-full h-full object-cover" />
               </div>
-              <div className="space-y-4 pt-12">
+              <div className="pt-12">
                 <div className="aspect-[3/4] overflow-hidden border border-softgray shadow-sm">
-                  <img src="/images/koledni-podaraci-kutia-chai-svesht.jpg" alt="Box detail" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                </div>
-                <div className="aspect-square bg-white border border-softgray flex items-center justify-center p-12 grayscale opacity-50 hover:grayscale-0 hover:opacity-100 transition-all shadow-sm">
-                  <span className="text-2xl font-bold italic opacity-20 text-navy">GLOBAL BANK</span>
+                  <img src="/images/koledni-podaraci-kutia-chai-svesht.jpg" alt="Коледна кутия с чай и свещ" loading="lazy" className="w-full h-full object-cover" />
                 </div>
               </div>
             </div>

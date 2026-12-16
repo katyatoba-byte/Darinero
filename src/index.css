@@ -19,7 +19,16 @@
   }
 }
 
+/* Gold as a text colour: the brand gold on dark blocks, a darker shade on light ones so small text is readable. */
+@theme inline {
+  --text-color-copper: var(--copper-text);
+}
+
 @layer base {
+  :root, .bg-white, .bg-offwhite { --copper-text: #8A6A12; }
+  .bg-navy, nav.fixed { --copper-text: var(--color-copper); }
+  :is(.bg-navy, nav.fixed) :is(.bg-white, .bg-offwhite) { --copper-text: #8A6A12; }
+
   body {
     @apply bg-white text-charcoal font-sans antialiased;
   }

@@ -150,7 +150,7 @@ function faq_schema(array $faqs): ?array {
 }
 
 function nav_html(): string {
-    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Проекти', '/category/event-boxes' => 'Подаръци за събития', '/concepts' => 'Концепции', '/about' => 'За нас', '/contact' => 'Контакт'];
+    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Проекти', '/category/event-boxes' => 'Подаръци за събития', '/about' => 'За нас', '/contact' => 'Контакт'];
     $h = '<nav aria-label="Основна навигация"><ul>';
     foreach ($links as $href => $label) $h .= '<li><a href="' . e($href) . '">' . e($label) . '</a></li>';
     return $h . '</ul></nav>';
