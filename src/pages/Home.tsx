@@ -5,9 +5,11 @@ import { ArrowRight, CheckCircle2, Clock, Zap, Target } from 'lucide-react';
 import { useContent } from '../content';
 import Hero from '../components/Hero';
 import SeasonalBanner from '../components/SeasonalBanner';
+import CoverImage from '../components/CoverImage';
 
 const Home = () => {
-  const { concepts: CONCEPTS, processSteps: PROCESS_STEPS } = useContent();
+  const { caseStudies, processSteps: PROCESS_STEPS } = useContent();
+  const projects = caseStudies.filter(c => !(c as { hidden?: boolean }).hidden && (c.cardImage || c.image || '').startsWith('/')).slice(0, 4);
   return (
     <main className="overflow-hidden">
       <Hero />
@@ -175,48 +177,44 @@ const Home = () => {
         </div>
       </section>
 
-      {/* Concept Showroom */}
+      {/* Real projects: the first four with an own photo, in the order set in the admin */}
+      {projects.length > 0 && (
       <section className="section-padding bg-white">
-        <div className="max-w-7xl mx-auto mb-20 flex flex-col md:flex-row justify-between items-end gap-8">
+        <div className="max-w-7xl mx-auto mb-20 flex flex-col md:flex-row justify-between md:items-end gap-8">
           <div>
-            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Портфолио</span>
-            <h2 className="text-4xl md:text-5xl text-navy">Concept Showroom</h2>
+            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Проекти</span>
+            <h2 className="text-4xl md:text-5xl text-navy">Реализирани проекти</h2>
           </div>
-          <Link to="/concepts" className="group flex items-center gap-4 text-sm font-bold uppercase tracking-widest text-navy hover:text-copper transition-colors">
-            Виж всички концепции <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
+          <Link to="/case-studies" className="group flex items-center gap-4 text-sm font-bold uppercase tracking-widest text-navy hover:text-copper transition-colors">
+            Виж всички проекти <ArrowRight size={18} className="group-hover:translate-x-2 transition-transform" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
-          {CONCEPTS.slice(0, 4).map((concept) => (
-            <motion.div 
-              key={concept.id}
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12">
+          {projects.map((cs) => (
+            <motion.div
+              key={cs.id}
               initial={{ opacity: 0, scale: 0.95 }}
               whileInView={{ opacity: 1, scale: 1 }}
               viewport={{ once: true }}
-              className="group cursor-pointer"
             >
-              <Link to={concept.link || '/contact'} className="block aspect-[16/10] overflow-hidden mb-8 relative border border-softgray">
-                <img 
-                  src={concept.image} 
-                  alt={concept.title} 
-                  className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110"
-                  referrerPolicy="no-referrer"
-                />
-                <div className="absolute top-6 left-6 bg-white/90 backdrop-blur-sm px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-navy">
-                  {concept.category}
+              <Link to={`/case-study/${cs.id}`} className="group block">
+                <div className="aspect-[16/10] overflow-hidden mb-8 relative border border-softgray">
+                  <CoverImage src={cs.cardImage || cs.image} alt={cs.imageAlt || cs.title} label={cs.client} className="transition-transform duration-1000 group-hover:scale-110" />
+                  {cs.occasion && (
+                    <div className="absolute top-6 left-6 bg-white/90 backdrop-blur-sm px-4 py-2 text-[10px] font-bold uppercase tracking-[0.2em] text-navy">
+                      {cs.occasion}
+                    </div>
+                  )}
                 </div>
+                <h3 className="text-2xl md:text-3xl mb-4 text-navy group-hover:text-copper transition-colors">{cs.title}</h3>
+                {cs.shortSummary && <p className="text-charcoal font-light leading-relaxed max-w-xl">{cs.shortSummary}</p>}
               </Link>
-              <Link to={concept.link || '/contact'}>
-                <h3 className="text-3xl mb-4 text-navy group-hover:text-copper transition-colors">{concept.title}</h3>
-              </Link>
-              <p className="text-charcoal font-light leading-relaxed max-w-xl">
-                {concept.description}
-              </p>
             </motion.div>
           ))}
         </div>
       </section>
+      )}
 
       {/* Differentiation */}
       <section className="py-32 bg-navy text-white overflow-hidden relative">

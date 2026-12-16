@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 
-// Shows the image, or an elegant branded panel when no photo has been added yet.
+// Shows the image, or an elegant branded panel when there is no photo yet or it fails to load.
 export default function CoverImage({ src, alt, label, className = '' }: { src?: string; alt: string; label?: string; className?: string }) {
-  if (src) {
-    return <img src={src} alt={alt} loading="lazy" className={`w-full h-full object-cover ${className}`} referrerPolicy="no-referrer" />;
+  const [failed, setFailed] = useState('');
+  if (src && failed !== src) {
+    return <img src={src} alt={alt} loading="lazy" onError={() => setFailed(src)} className={`w-full h-full object-cover ${className}`} referrerPolicy="no-referrer" />;
   }
   return (
     <div className={`w-full h-full bg-navy flex items-center justify-center p-8 text-center ${className}`} role="img" aria-label={alt}>
