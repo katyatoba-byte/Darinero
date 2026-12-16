@@ -435,7 +435,7 @@ function render_route(string $path, array $c): array {
             if ($id === '') {
                 $page['title'] = 'Идеи и съвети за корпоративни подаръци' . $suffix;
                 $page['description'] = 'Конкретни отговори за корпоративните подаръци: цени и бюджети, срокове за брандиране, доставка до много адреси, годишно планиране. Основани на реални поръчки.';
-                $h = '<h1>Наръчник за корпоративни подаръци</h1><p>' . e($page['description']) . '</p><ul>';
+                $h = '<h1>Идеи и съвети за корпоративни подаръци</h1><p>' . e($page['description']) . '</p><ul>';
                 foreach ($list as $r) $h .= '<li><h2><a href="/resursi/' . e($r['id']) . '">' . e($r['title'] ?? '') . '</a></h2><p>' . e($r['answer'] ?? '') . '</p></li>';
                 $page['html'] = $h . '</ul>';
                 $page['schema'][] = breadcrumbs([$home, ['Идеи и съвети', '/resursi']]);
