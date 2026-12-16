@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useContent } from '../content';
 
-// "Полезно четиво" – articles that list this theme page under "Свързани тематични страници" in the admin.
+// "Идеи и съвети" – articles that list this theme page under "Свързани тематични страници" in the admin.
 export default function RelatedReading({ theme }: { theme: string }) {
   const { resources } = useContent();
   const list = (resources || []).filter(r => r.id && !r.hidden && (r.relatedThemes || []).some(t => t.trim() === theme)).slice(0, 2);
@@ -9,7 +9,7 @@ export default function RelatedReading({ theme }: { theme: string }) {
   return (
     <section className="section-padding bg-white">
       <div className="max-w-7xl mx-auto">
-        <h2 className="text-3xl md:text-4xl mb-10">Полезно четиво</h2>
+        <h2 className="text-3xl md:text-4xl mb-10">Идеи и съвети</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {list.map(r => (
             <Link key={r.id} to={'/resursi/' + r.id} className="group bg-offwhite p-8 border border-navy/5 hover:border-copper transition-colors flex flex-col">

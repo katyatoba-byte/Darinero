@@ -566,7 +566,7 @@ function render_route(string $path, array $c): array {
             $h .= related_cases_html($tp['relatedCaseStudies'] ?? [], $c);
             $read = array_slice(array_values(array_filter($c['resources'] ?? [], fn($x) => !empty($x['id']) && empty($x['hidden']) && in_array($section, array_map('trim', $x['relatedThemes'] ?? []), true))), 0, 2);
             if ($read) {
-                $h .= '<h2>Полезно четиво</h2><ul>';
+                $h .= '<h2>Идеи и съвети</h2><ul>';
                 foreach ($read as $x) $h .= '<li><a href="/resursi/' . e($x['id']) . '">' . e($x['title'] ?? '') . '</a></li>';
                 $h .= '</ul>';
             }
