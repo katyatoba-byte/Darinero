@@ -24,6 +24,8 @@ const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
   const { themePages, products } = useContent();
+  // Only the home page has a dark image under the menu; every other page starts light and needs dark letters.
+  const dark = scrolled || location.pathname !== '/';
   const [openMenu, setOpenMenu] = useState('');
   const exists = ({ path }: { path: string }) => path.startsWith('/product/')
     ? products.some(p => p.id === path.slice(9))
@@ -57,9 +59,9 @@ const Navbar = () => {
   ];
 
   return (
-    <nav className={`fixed w-full z-50 transition-all duration-500 ${scrolled ? 'bg-white/95 backdrop-blur-md py-4 shadow-sm' : 'bg-navy/20 backdrop-blur-[2px] py-6'}`}>
+    <nav className={`fixed w-full z-50 transition-all duration-500 ${scrolled ? 'bg-white/95 backdrop-blur-md py-4 shadow-sm' : dark ? 'bg-white/95 py-6' : 'bg-navy/20 backdrop-blur-[2px] py-6'}`}>
       <div className="max-w-7xl mx-auto px-6 md:px-12 flex justify-between items-center">
-        <Link to="/" className={`text-2xl font-serif font-bold tracking-tighter shrink-0 transition-colors ${scrolled ? 'text-navy' : 'text-white'}`}>
+        <Link to="/" className={`text-2xl font-serif font-bold tracking-tighter shrink-0 transition-colors ${dark ? 'text-navy' : 'text-white'}`}>
           DARINERO<span className="text-copper">.</span>
         </Link>
 
@@ -80,7 +82,7 @@ const Navbar = () => {
                   to={link.path}
                   aria-haspopup="true"
                   aria-expanded={openMenu === link.name}
-                  className={`flex items-center gap-1 text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${location.pathname === link.path ? 'text-copper' : scrolled ? 'text-navy' : 'text-white'}`}
+                  className={`flex items-center gap-1 text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${location.pathname === link.path ? 'text-copper' : dark ? 'text-navy' : 'text-white'}`}
                 >
                   {link.name} <ChevronDown size={14} className={`transition-transform ${openMenu === link.name ? 'rotate-180' : ''}`} />
                 </Link>
@@ -98,7 +100,7 @@ const Navbar = () => {
             ) : <Link
               key={link.path}
               to={link.path}
-              className={`text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${scrolled ? (location.pathname === link.path ? 'text-copper' : 'text-navy') : (location.pathname === link.path ? 'text-copper' : 'text-white')}`}
+              className={`text-[13px] font-medium uppercase tracking-wider whitespace-nowrap transition-colors hover:text-copper ${location.pathname === link.path ? 'text-copper' : dark ? 'text-navy' : 'text-white'}`}
             >
               {link.name}
             </Link>
@@ -106,7 +108,7 @@ const Navbar = () => {
         </div>
 
         {/* Mobile Toggle */}
-        <button type="button" className={`xl:hidden ${scrolled ? 'text-navy' : 'text-white'}`} onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Затвори менюто' : 'Отвори менюто'} aria-expanded={isOpen} aria-controls="mobile-menu">
+        <button type="button" className={`xl:hidden ${dark ? 'text-navy' : 'text-white'}`} onClick={() => setIsOpen(!isOpen)} aria-label={isOpen ? 'Затвори менюто' : 'Отвори менюто'} aria-expanded={isOpen} aria-controls="mobile-menu">
           {isOpen ? <X size={28} /> : <Menu size={28} />}
         </button>
       </div>

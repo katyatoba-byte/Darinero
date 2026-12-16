@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Snowflake, Flower2, Sun, Leaf, Cake, UserPlus, Award, Send, ChevronDown } from 'lucide-react';
+import { Snowflake, Flower2, Sun, Leaf, Cake, UserPlus, Award, Handshake, Send, ChevronDown } from 'lucide-react';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { ConsentText } from '../components/LeadForms';
 import { useContent } from '../content';
@@ -24,6 +25,7 @@ const OCCASIONS = [
   { icon: Cake, title: 'Рождени дни', text: 'Подарък за всеки колега, с картичка с неговото име.' },
   { icon: UserPlus, title: 'Нови служители', text: 'Кутия за добре дошли за първия работен ден.' },
   { icon: Award, title: 'Лични поводи', text: 'Юбилей във фирмата, сватба, бебе или пенсиониране.' },
+  { icon: Handshake, title: 'Клиенти и партньори', text: 'Нов договор, благодарност или годишнина от съвместната работа.', links: [['/podaraci-za-klienti', 'За клиенти'], ['/podaraci-za-partnyori', 'За партньори']] },
 ];
 const LEVELS = [
   { price: 12, name: 'Жест', text: 'Малък знак на внимание с картичка.' },
@@ -34,17 +36,17 @@ const FAQS = [
   { question: 'Колко струва кутията за офиса?', answer: 'Колкото решите. Вие определяте месечния бюджет за целия офис, а ние подбираме продуктите в неговите рамки. Изпращаме конкретно предложение до 1 работен ден.' },
   { question: 'Еднакво ли е съдържанието всеки месец?', answer: 'Не. Всеки месец избираме различни продукти според сезона. Ако екипът си хареса нещо, кажете ни и ще го включим отново.' },
   { question: 'Може ли кутията да е с нашето лого?', answer: 'Да. Можем да добавим логото ви върху кутията, картичката или етикетите. Уточняваме вариантите в офертата.' },
-  { question: 'Можем ли да добавим и подаръци за рождени дни?', answer: 'Да. Подаръците за рождени дни, нови служители и лични поводи могат да вървят заедно с кутията за офиса или отделно.' },
+  { question: 'Можем ли да добавим и подаръци за рождени дни?', answer: 'Да. Подаръците за рождени дни, нови служители, лични поводи, клиенти и партньори могат да вървят заедно с кутията за офиса или отделно.' },
 ];
 const TEAM = ['до 20', '21–50', '51–100', '101–300', 'над 300'];
 const BUDGETS = ['до 50 €', '50–100 €', '100–200 €', 'над 200 €', 'Още не знаем'];
-const WANTS = ['Месечна кутия за офиса', 'Рождени дни на служители', 'Нови служители', 'Лични поводи'];
+const WANTS = ['Месечна кутия за офиса', 'Рождени дни на служители', 'Нови служители', 'Лични поводи', 'Клиенти и партньори'];
 const input = 'w-full bg-transparent border-b border-navy/20 py-2 outline-none focus:border-copper transition-colors';
 const label = 'text-[11px] uppercase tracking-widest font-bold text-navy/70 block';
 const eur = (n: number) => n.toLocaleString('bg-BG') + ' €';
 
 const OfficeBox = () => {
-  const { settings } = useContent();
+  const { settings, themePages } = useContent();
   const lead = getRememberedLead();
   const [form, setForm] = useState({ name: lead?.name || '', company: lead?.company || '', email: lead?.email || '', phone: '', employees: '', budget: '', message: '', consent: false, website: '' });
   const [wants, setWants] = useState<string[]>([WANTS[0]]);
@@ -122,19 +124,21 @@ const OfficeBox = () => {
 
       <section className="section-padding bg-white">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-4xl md:text-5xl mb-6">Подаръци за хората в екипа, през цялата година</h2>
-          <p className="text-lg text-charcoal font-light mb-12 max-w-3xl">Към кутията за офиса можете да добавите и подаръци за личните поводи. Вие ни давате датите, ние подготвяме и изпращаме.</p>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-10 mb-16">
+          <h2 className="text-4xl md:text-5xl mb-6">Подаръци за екипа и партньорите, през цялата година</h2>
+          <p className="text-lg text-charcoal font-light mb-12 max-w-3xl">Към кутията за офиса можете да добавите и подаръци за личните поводи и за хората, с които работите. Вие ни давате датите, ние подготвяме и изпращаме.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10 mb-16">
             {OCCASIONS.map(o => (
               <div key={o.title} className="flex gap-5">
                 <o.icon size={26} className="text-copper shrink-0 mt-1" />
-                <div><h3 className="text-xl font-serif text-navy mb-2">{o.title}</h3><p className="text-charcoal font-light">{o.text}</p></div>
+                <div><h3 className="text-xl font-serif text-navy mb-2">{o.title}</h3><p className="text-charcoal font-light">{o.text}</p>
+                  {o.links && <p className="flex flex-wrap gap-x-6 gap-y-2 mt-3">{o.links.filter(([to]) => themePages.some(t => '/' + t.id === to && !t.hidden)).map(([to, name]) => <Link key={to} to={to} className="text-copper font-bold underline underline-offset-4 hover:text-navy">{name}</Link>)}</p>}
+                </div>
               </div>
             ))}
           </div>
 
           <div className="bg-offwhite p-6 md:p-10">
-            <h3 className="text-3xl font-serif text-navy mb-8">Изчислете годишния бюджет</h3>
+            <h3 className="text-3xl font-serif text-navy mb-8">Изчислете годишния бюджет за служителите</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8" role="radiogroup" aria-label="Цена на подарък">
               {LEVELS.map(l => (
                 <button key={l.price} type="button" role="radio" aria-checked={level === l.price} onClick={() => setLevel(l.price)} className={`text-left p-6 bg-white border-2 transition-colors ${level === l.price ? 'border-copper' : 'border-transparent hover:border-navy/20'}`}>
