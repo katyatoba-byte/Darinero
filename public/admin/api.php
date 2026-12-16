@@ -17,9 +17,15 @@ if (!user_can_site() && !in_array($action, ['password', 'inquiry-handled'], true
     json_response(['ok' => false, 'error' => 'Нямате достъп до съдържанието на сайта.'], 403);
 }
 
+// Fingerprint of the saved content: lets "save" notice that somebody else saved in the meantime.
+function content_rev(): string {
+    clearstatcache();
+    return is_file(DATA_DIR . '/content.json') ? (string) md5_file(DATA_DIR . '/content.json') : 'default';
+}
+
 switch ($action) {
     case 'load':
-        json_response(['ok' => true, 'content' => load_content(), 'customized' => is_file(DATA_DIR . '/content.json')]);
+        json_response(['ok' => true, 'rev' => content_rev(), 'content' => load_content(), 'customized' => is_file(DATA_DIR . '/content.json')]);
 
     case 'save':
         $input = json_decode(file_get_contents('php://input') ?: '', true);
@@ -29,6 +35,12 @@ switch ($action) {
         foreach ($required as $key) {
             if (!array_key_exists($key, $content)) json_response(['ok' => false, 'error' => "Липсва раздел: $key"], 400);
         }
+        // One save at a time; refuse to overwrite content that changed after it was loaded.
+        $lock = fopen(DATA_DIR . '/content.lock', 'c');
+        if ($lock) flock($lock, LOCK_EX);
+        $rev = (string) ($input['rev'] ?? '');
+        if ($rev === '') json_response(['ok' => false, 'error' => 'Промените НЕ са записани: този прозорец е отворен със стара версия на админа. Копирайте новия си текст, презаредете (F5) и запишете отново. (API: изпратете „rev“ от load.)'], 409);
+        if ($rev !== content_rev()) json_response(['ok' => false, 'conflict' => true, 'rev' => content_rev(), 'content' => load_content(), 'error' => 'Междувременно някой друг е записал промени.'], 409);
         // Keep a backup of the previous version.
         $current = DATA_DIR . '/content.json';
         if (is_file($current)) {
@@ -38,7 +50,7 @@ switch ($action) {
             foreach (array_slice($backups, 0, max(0, count($backups) - 40)) as $old) @unlink($old);
         }
         if (!write_json_file($current, $content)) json_response(['ok' => false, 'error' => 'Неуспешен запис на сървъра.'], 500);
-        json_response(['ok' => true, 'savedAt' => date('H:i:s')]);
+        json_response(['ok' => true, 'savedAt' => date('H:i:s'), 'rev' => content_rev()]);
 
     case 'upload':
         $f = $_FILES['file'] ?? null;

@@ -25,7 +25,7 @@
     const res = await fetch('/admin/api.php?action=' + encodeURIComponent(action), opts);
     const json = await res.json().catch(() => ({ ok: false, error: 'Неочакван отговор от сървъра.' }));
     if (json.relogin) { alertBox('Сесията е изтекла. Презаредете страницата и влезте отново.'); }
-    if (!json.ok) throw new Error(json.error || 'Грешка');
+    if (!json.ok) throw Object.assign(new Error(json.error || 'Грешка'), { data: json });
     return json;
   }
 
@@ -239,6 +239,8 @@
 
   // ---------- state ----------
   let content = null;
+  let base = null; // content as it was last loaded/saved, with its server fingerprint
+  let rev = '';
   let dirty = false;
   let current = location.hash.slice(1) || 'inquiries';
   const ui = { filter: '', open: new Set() };
@@ -266,18 +268,86 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); if (dirty) save(); }
   });
 
-  async function save() {
+  // ---------- somebody else saved in the meantime ----------
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  /** Three-way merge: their changes + my changes. Returns the result and what both sides changed. */
+  function mergeContent(b, mine, theirs) {
+    const clashes = [];
+    const pick = (bv, mv, tv, name) => {
+      if (same(mv, tv) || same(tv, bv)) return mv;
+      if (same(mv, bv)) return tv;
+      clashes.push(name);
+      return mv;
+    };
+    const out = {};
+    for (const key of new Set([...Object.keys(theirs), ...Object.keys(mine)])) {
+      const B = b[key], M = mine[key], T = theirs[key];
+      const def = SCHEMA[key] || (key === 'settings' ? { label: 'Настройки' } : { label: key });
+      const byId = [B, M, T].every(a => Array.isArray(a) && a.every(x => x && x.id) && new Set(a.map(x => x.id)).size === a.length);
+      if (byId && !same(M, B) && !same(T, B) && !same(M, T)) {
+        const get = (a, id) => a.find(x => x.id === id);
+        const order = a => a.map(x => x.id);
+        // Keep my order if I moved things, otherwise theirs; new items of the other side go after their neighbour.
+        const mineMoved = !same(order(M).filter(i => get(B, i)), order(B).filter(i => get(M, i)));
+        const [first, second] = mineMoved ? [order(M), order(T)] : [order(T), order(M)];
+        const ids = [...first];
+        second.forEach((id, i) => { if (!ids.includes(id)) ids.splice(i === 0 ? 0 : ids.indexOf(second[i - 1]) + 1, 0, id); });
+        out[key] = ids.map(id => {
+          const item = get(M, id) || get(T, id) || get(B, id);
+          return pick(get(B, id), get(M, id), get(T, id), def.label + ' → ' + (item[def.titleKey] || id));
+        }).filter(x => x !== undefined);
+      } else if (key === 'settings') {
+        out[key] = {};
+        for (const k of new Set([...Object.keys(T || {}), ...Object.keys(M || {})])) {
+          const s = SETTINGS.find(x => x.key === k);
+          const v = pick((B || {})[k], (M || {})[k], (T || {})[k], 'Настройки → ' + (s ? s.label : k));
+          if (v !== undefined) out[key][k] = v;
+        }
+      } else {
+        const v = pick(B, M, T, def.label);
+        if (v !== undefined) out[key] = v;
+      }
+    }
+    return { out, clashes };
+  }
+
+  function resolveConflict(theirs, theirRev) {
+    const { out, clashes } = mergeContent(base, content, theirs);
+    const apply = c => { content = c; base = theirs; rev = theirRev; setDirty(!same(content, theirs)); render(); };
+    if (!clashes.length) { apply(out); return save(true); }
+    status.textContent = 'Не е запазено – изберете коя версия да остане';
+    status.className = 'warn';
+    const dlg = el('dialog', { class: 'conflict' },
+      el('h2', {}, 'Някой друг е променил същото'),
+      el('p', {}, 'Докато работехте, друг потребител е записал промени в същите записи. Нищо не е презаписано. Коя версия да остане за тях?'),
+      el('ul', {}, clashes.map(c => el('li', {}, c))),
+      el('p', { class: 'muted' }, 'Всички останали промени – вашите и чуждите – се запазват и в двата случая.'),
+      el('div', { class: 'actions' },
+        el('button', { type: 'button', class: 'primary', onclick: () => { dlg.remove(); apply(out); save(true); } }, 'Моята версия'),
+        el('button', { type: 'button', class: 'secondary', onclick: () => { dlg.remove(); apply(mergeContent(base, theirs, content).out); if (dirty) save(true); else { status.textContent = 'Остана другата версия'; status.className = 'ok'; } } }, 'Другата версия'),
+        el('button', { type: 'button', class: 'ghost', onclick: () => { dlg.remove(); setDirty(); } }, 'Още не записвай')));
+    dlg.addEventListener('cancel', () => { dlg.remove(); setDirty(); });
+    document.body.append(dlg);
+    dlg.showModal();
+  }
+
+  async function save(merged) {
+    merged = merged === true;
     const problem = validate();
     if (problem) { alertBox(problem); return; }
     saveBtn.disabled = true;
     status.textContent = 'Записване…';
     try {
-      const r = await api('save', { content });
-      dirty = false;
+      const sent = clone(content);
+      const r = await api('save', { content: sent, rev });
+      rev = r.rev; base = sent;
       status.textContent = 'Запазено в ' + r.savedAt + ' – промените вече са на сайта';
       status.className = 'ok';
-      alertBox('Запазено. Промените са видими на сайта.', 'ok');
+      setDirty(!same(content, sent));
+      alertBox(merged ? 'Запазено. Запазени са и промените, които друг е направил междувременно.' : 'Запазено. Промените са видими на сайта.', 'ok');
     } catch (err) {
+      if (err.data && err.data.conflict) return resolveConflict(normalize(err.data.content), err.data.rev);
       saveBtn.disabled = false;
       status.textContent = 'Грешка при записа';
       alertBox(err.message);
@@ -754,6 +824,8 @@
   // ---------- boot ----------
   api('load').then(r => {
     content = normalize(r.content);
+    base = clone(content);
+    rev = r.rev;
     status.textContent = r.customized ? '' : 'Показва се първоначалното съдържание на сайта';
     render();
   }).catch(err => { app.replaceChildren(el('p', { class: 'error' }, 'Неуспешно зареждане: ' + err.message)); });

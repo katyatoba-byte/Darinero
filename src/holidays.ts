@@ -10,6 +10,7 @@ export function orthodoxEaster(year: number): Date {
 
 const HOLIDAYS: { name: string; path: string; date: (year: number) => Date }[] = [
   { name: 'Коледа и Нова година', path: '/koledni-podaraci', date: y => new Date(y, 11, CHRISTMAS_LAST_ORDER_DAY) },
+  { name: 'Баба Марта', path: '/podaraci-za-baba-marta', date: y => new Date(y, 2, 1) },
   { name: '8 март', path: '/korporativni-podaraci-8-mart', date: y => new Date(y, 2, 8) },
   { name: 'Великден', path: '/velikdenski-podaraci', date: orthodoxEaster },
 ];
