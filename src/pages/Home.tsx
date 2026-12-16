@@ -104,7 +104,7 @@ const Home = () => {
         <div className="max-w-7xl mx-auto text-center mb-20">
           <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Решението</span>
           <h2 className="text-4xl md:text-6xl mb-8 text-white">Корпоративни подаръци, които работят за имиджа ви</h2>
-          <p className="text-xl text-white/60 font-light max-w-3xl mx-auto leading-relaxed">
+          <p className="text-xl text-white/80 font-light max-w-3xl mx-auto leading-relaxed">
             Вие задавате бюджета, ние градим репутацията ви.<br />
             Създаваме концепция, подбираме продуктите, изграждаме визията и доставяме без риск за вас.
           </p>
@@ -117,7 +117,7 @@ const Home = () => {
               whileHover={{ y: -10 }}
               className="p-10 border border-white/10 bg-white/5 backdrop-blur-sm text-center group transition-colors hover:border-copper/50"
             >
-              <div className="text-copper text-4xl font-serif mb-6 opacity-30 group-hover:opacity-100 transition-opacity">0{idx + 1}</div>
+              <div className="text-copper text-4xl font-serif mb-6">0{idx + 1}</div>
               <h3 className="text-xl font-medium tracking-wide">{step}</h3>
             </motion.div>
           ))}
@@ -130,7 +130,7 @@ const Home = () => {
             viewport={{ once: true }}
             transition={{ delay: 0.3 }}
           >
-            <p className="text-white/60 mb-8 mx-auto font-light md:whitespace-nowrap">
+            <p className="text-white/80 mb-8 mx-auto font-light md:whitespace-nowrap">
               Гарантирано качество и спазване на срокове, дори при кампании за 500+ служители.
             </p>
             <Link 

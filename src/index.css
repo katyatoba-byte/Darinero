@@ -27,6 +27,10 @@
   h1, h2, h3, h4, h5, h6 {
     @apply font-serif text-navy;
   }
+
+  /* Headings on dark blocks are white; light cards inside them keep navy headings. */
+  .bg-navy :is(h1, h2, h3, h4, h5, h6) { color: #fff; }
+  .bg-navy :is(.bg-white, .bg-offwhite) :is(h1, h2, h3, h4, h5, h6) { color: var(--color-navy); }
 }
 
 .section-padding {
