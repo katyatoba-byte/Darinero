@@ -17,7 +17,7 @@ const ResourceDetail = () => {
   useEffect(() => { if (r) track('view_resource', { resource_id: r.id, resource_title: r.title }); }, [r?.id]);
   if (!r) return (
     <main className="pt-32 pb-24 min-h-screen flex items-center justify-center text-center">
-      <div><h1 className="text-4xl mb-8">Статията не е намерена</h1><Link to="/resursi" className="text-copper font-bold uppercase tracking-widest">Към ресурсите</Link></div>
+      <div><h1 className="text-4xl mb-8">Статията не е намерена</h1><Link to="/resursi" className="text-copper font-bold uppercase tracking-widest">Към идеи и съвети</Link></div>
     </main>
   );
   const pick = <T extends { id: string }>(ids: string[] | undefined, list: T[]) => (ids || []).map(i => list.find(x => x.id === i.trim())).filter(Boolean) as T[];
@@ -32,7 +32,7 @@ const ResourceDetail = () => {
       <article>
         <header className="section-padding bg-offwhite">
           <div className="max-w-3xl mx-auto">
-            <Breadcrumbs items={[{ label: 'Ресурси', to: '/resursi' }, { label: r.title }]} />
+            <Breadcrumbs items={[{ label: 'Идеи и съвети', to: '/resursi' }, { label: r.title }]} />
             <h1 className="text-4xl md:text-5xl mb-6">{r.title}</h1>
             <p className="text-sm text-navy/60 mb-10">{r.author || 'Екипът на DARINERO'} · Обновено: <time dateTime={r.updated}>{formatDate(r.updated)}</time></p>
             {r.answer && (
@@ -127,7 +127,7 @@ const ResourceDetail = () => {
       {others.length > 0 && (
         <section className="py-16 bg-white">
           <div className="max-w-7xl mx-auto px-6 md:px-12 flex flex-wrap gap-x-8 gap-y-3 items-center">
-            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold">Още от ресурсите</span>
+            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold">Още идеи и съвети</span>
             {others.map(o => <Link key={o.id} to={'/resursi/' + o.id} className="text-navy hover:text-copper">{o.title}</Link>)}
           </div>
         </section>

@@ -58,7 +58,7 @@ const PageMeta = () => {
       katalozi: 'Каталози с корпоративни подаръци – идеи и цени',
       'politika-za-poveritelnost': 'Политика за поверителност',
       'politika-za-biskvitki': 'Политика за бисквитки',
-      resursi: 'Наръчник за корпоративни подаръци – ресурси',
+      resursi: 'Идеи и съвети за корпоративни подаръци',
     };
     let page = fixed[section] || '';
     let description = settings.siteDescription;

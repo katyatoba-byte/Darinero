@@ -7,6 +7,7 @@ import { Gift, Palette, Truck, ChevronDown, Clock } from 'lucide-react';
 import { useContent } from '../content';
 import CoverImage from '../components/CoverImage';
 import RelatedCases from '../components/RelatedCases';
+import RelatedReading from '../components/RelatedReading';
 import { CatalogCard, CatalogDownloadModal, OfferForm, OfferModal, useCatalogDownload, useOfferModal } from '../components/LeadForms';
 
 const STEPS = [
@@ -134,6 +135,7 @@ const ThemePage = ({ slug }: { slug: string }) => {
       )}
 
       <RelatedCases ids={page.relatedCaseStudies} />
+      <RelatedReading theme={slug} />
 
       {pageCatalogs.length > 0 && (
         <section className="section-padding bg-offwhite">

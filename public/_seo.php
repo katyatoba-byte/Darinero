@@ -159,7 +159,7 @@ function nav_html(): string {
 function footer_html(array $s, array $c = []): string {
     $links = '<li><a href="/category/christmas-employees">Подаръци за служители</a></li>';
     foreach ($c['themePages'] ?? [] as $t) if (!empty($t['id']) && empty($t['hidden']) && ($t['footer'] ?? true) !== false) $links .= '<li><a href="/' . e($t['id']) . '">' . e($t['name'] ?? $t['id']) . '</a></li>';
-    $links .= '<li><a href="/category/vip-boxes">VIP подаръци</a></li><li><a href="/resursi">Ресурси</a></li>';
+    $links .= '<li><a href="/category/vip-boxes">VIP подаръци</a></li><li><a href="/resursi">Идеи и съвети</a></li>';
     $legal = '<nav aria-label="Правна информация"><ul><li><a href="/politika-za-poveritelnost">Политика за поверителност</a></li><li><a href="/politika-za-biskvitki">Политика за бисквитки</a></li></ul></nav>';
     return '<footer><nav aria-label="Корпоративни подаръци"><ul>' . $links . '</ul></nav><p><strong>DARINERO</strong> – Даринеро ООД. Корпоративни подаръци и подаръчни кутии.</p>'
         . '<p>Адрес: ' . e($s['address'] ?? '') . ' · Имейл: <a href="mailto:' . e($s['email'] ?? '') . '">' . e($s['email'] ?? '') . '</a>'
@@ -433,13 +433,13 @@ function render_route(string $path, array $c): array {
         case 'resursi':
             $list = array_values(array_filter($c['resources'] ?? [], fn($x) => !empty($x['id']) && empty($x['hidden'])));
             if ($id === '') {
-                $page['title'] = 'Наръчник за корпоративни подаръци – ресурси' . $suffix;
+                $page['title'] = 'Идеи и съвети за корпоративни подаръци' . $suffix;
                 $page['description'] = 'Конкретни отговори за корпоративните подаръци: цени и бюджети, срокове за брандиране, доставка до много адреси, годишно планиране. Основани на реални поръчки.';
                 $h = '<h1>Наръчник за корпоративни подаръци</h1><p>' . e($page['description']) . '</p><ul>';
                 foreach ($list as $r) $h .= '<li><h2><a href="/resursi/' . e($r['id']) . '">' . e($r['title'] ?? '') . '</a></h2><p>' . e($r['answer'] ?? '') . '</p></li>';
                 $page['html'] = $h . '</ul>';
-                $page['schema'][] = breadcrumbs([$home, ['Ресурси', '/resursi']]);
-                $page['schema'][] = item_list('Ресурси', array_map(fn($x) => [$x['title'] ?? '', '/resursi/' . $x['id']], $list));
+                $page['schema'][] = breadcrumbs([$home, ['Идеи и съвети', '/resursi']]);
+                $page['schema'][] = item_list('Идеи и съвети', array_map(fn($x) => [$x['title'] ?? '', '/resursi/' . $x['id']], $list));
                 break;
             }
             $r = by_id($list, $id);
@@ -468,7 +468,7 @@ function render_route(string $path, array $c): array {
                 if ($fq = faq_schema($faqs)) $page['schema'][] = $fq;
             }
             $page['html'] = $h . '<p><a href="/contact">Поискайте оферта</a></p>';
-            $page['schema'][] = breadcrumbs([$home, ['Ресурси', '/resursi'], [$r['title'] ?? '', '/resursi/' . $id]]);
+            $page['schema'][] = breadcrumbs([$home, ['Идеи и съвети', '/resursi'], [$r['title'] ?? '', '/resursi/' . $id]]);
             $page['schema'][] = array_filter([
                 '@type' => 'Article', 'headline' => mb_substr((string) ($r['title'] ?? ''), 0, 110), 'description' => $page['description'],
                 'image' => $page['image'] ?: SITE_URL . '/images/koncepcia-vip-shokoladova-kutia.jpg', 'inLanguage' => 'bg',
@@ -564,6 +564,12 @@ function render_route(string $path, array $c): array {
                 $h .= implode(' · ', array_map(fn($rc) => '<a href="/category/' . e($rc['id']) . '">' . e($rc['title'] ?? '') . '</a>', $relc)) . '</p>';
             }
             $h .= related_cases_html($tp['relatedCaseStudies'] ?? [], $c);
+            $read = array_slice(array_values(array_filter($c['resources'] ?? [], fn($x) => !empty($x['id']) && empty($x['hidden']) && in_array($section, array_map('trim', $x['relatedThemes'] ?? []), true))), 0, 2);
+            if ($read) {
+                $h .= '<h2>Полезно четиво</h2><ul>';
+                foreach ($read as $x) $h .= '<li><a href="/resursi/' . e($x['id']) . '">' . e($x['title'] ?? '') . '</a></li>';
+                $h .= '</ul>';
+            }
             $cats = array_values(array_filter($c['catalogs'] ?? [], fn($x) => ($x['status'] ?? '') === 'active' && (($x['occasion'] ?? '') === $section || ($x['link'] ?? '') === $section)));
             if ($cats) {
                 $h .= '<h2>Каталози</h2><ul>';

@@ -17,9 +17,9 @@ const Resources = () => {
       <section className="section-padding bg-offwhite">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-16">
-            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Ресурси</span>
-            <Breadcrumbs items={[{ label: 'Ресурси' }]} />
-            <h1 className="text-4xl md:text-6xl mb-8">Наръчник за корпоративни подаръци</h1>
+            <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold mb-6 block">Подаръчник</span>
+            <Breadcrumbs items={[{ label: 'Идеи и съвети' }]} />
+            <h1 className="text-4xl md:text-6xl mb-8">Идеи и съвети за корпоративни подаръци</h1>
             <p className="text-xl text-charcoal font-light leading-relaxed">
               Кратки и конкретни отговори на въпросите, които фирмите ни задават най-често: бюджети, срокове, брандиране, доставка и планиране. Основани на реалните ни поръчки и цени.
             </p>
