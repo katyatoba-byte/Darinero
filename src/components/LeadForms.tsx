@@ -37,7 +37,7 @@ export function Modal({ open, onClose, children, wide }: { open: boolean; onClos
   );
 }
 
-const ConsentText = () => (
+export const ConsentText = () => (
   <>Съгласен/на съм да получавам предложения и нови каталози от Darinero. Мога да се отпиша по всяко време. <Link to="/politika-za-poveritelnost" target="_blank" className="underline hover:text-copper">Политика за поверителност</Link></>
 );
 

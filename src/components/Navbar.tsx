@@ -45,6 +45,7 @@ const Navbar = () => {
 
   const navLinks: NavItem[] = [
     { name: 'Начало', path: '/' },
+    { name: 'Кутия за офиса', path: '/kutia-za-ofisa' },
     { name: 'Каталог', path: '/katalozi' },
     holidays.length > 0
       ? { name: 'Празници', path: holidays[0].path, items: holidays }

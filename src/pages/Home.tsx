@@ -15,6 +15,20 @@ const Home = () => {
       <Hero />
       <SeasonalBanner />
 
+      {/* Monthly office box */}
+      <section className="section-padding bg-offwhite">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
+          <div className="aspect-[4/3] overflow-hidden shadow-xl">
+            <img src="/images/event-zavarshen-proekt.jpg" alt="Примерна кутия за офиса с кафе, чаша и сладки" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+          </div>
+          <div>
+            <h2 className="text-4xl md:text-5xl mb-8 leading-tight text-navy">Кутия за офиса, доставена всеки месец</h2>
+            <p className="text-lg text-charcoal font-light leading-relaxed mb-10">Кафе, чай, нещо сладко и български вкусове за целия екип. Уговаряме се веднъж, а ние подбираме, опаковаме и доставяме всеки месец.</p>
+            <Link to="/kutia-za-ofisa" className="btn-premium bg-navy text-white hover:bg-copper inline-block">Вижте кутията за офиса</Link>
+          </div>
+        </div>
+      </section>
+
       {/* Problem Section */}
       <section className="section-padding bg-white">
         <div className="max-w-7xl mx-auto">

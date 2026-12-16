@@ -61,6 +61,7 @@ const Footer = () => {
             <div>
               <h4 className="font-serif text-xl mb-8">Корпоративни подаръци</h4>
               <ul className="space-y-4 text-white/60 font-light">
+                <li><Link to="/kutia-za-ofisa" className="hover:text-copper transition-colors">Кутия за офиса</Link></li>
                 <li><Link to="/category/christmas-employees" className="hover:text-copper transition-colors">Подаръци за служители</Link></li>
                 {giftLinks.map(t => <li key={t.id}><Link to={'/' + t.id} className="hover:text-copper transition-colors">{t.name}</Link></li>)}
                 <li><Link to="/category/vip-boxes" className="hover:text-copper transition-colors">VIP подаръци</Link></li>

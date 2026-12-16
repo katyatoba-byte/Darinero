@@ -150,14 +150,14 @@ function faq_schema(array $faqs): ?array {
 }
 
 function nav_html(): string {
-    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Проекти', '/category/event-boxes' => 'Подаръци за събития', '/about' => 'За нас', '/contact' => 'Контакт'];
+    $links = ['/' => 'Начало', '/kutia-za-ofisa' => 'Кутия за офиса', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Проекти', '/category/event-boxes' => 'Подаръци за събития', '/about' => 'За нас', '/contact' => 'Контакт'];
     $h = '<nav aria-label="Основна навигация"><ul>';
     foreach ($links as $href => $label) $h .= '<li><a href="' . e($href) . '">' . e($label) . '</a></li>';
     return $h . '</ul></nav>';
 }
 
 function footer_html(array $s, array $c = []): string {
-    $links = '<li><a href="/category/christmas-employees">Подаръци за служители</a></li>';
+    $links = '<li><a href="/kutia-za-ofisa">Кутия за офиса</a></li><li><a href="/category/christmas-employees">Подаръци за служители</a></li>';
     foreach ($c['themePages'] ?? [] as $t) if (!empty($t['id']) && empty($t['hidden']) && ($t['footer'] ?? true) !== false) $links .= '<li><a href="/' . e($t['id']) . '">' . e($t['name'] ?? $t['id']) . '</a></li>';
     $links .= '<li><a href="/category/vip-boxes">VIP подаръци</a></li><li><a href="/resursi">Идеи и съвети</a></li>';
     $legal = '<nav aria-label="Правна информация"><ul><li><a href="/politika-za-poveritelnost">Политика за поверителност</a></li><li><a href="/politika-za-biskvitki">Политика за бисквитки</a></li></ul></nav>';
@@ -202,6 +202,7 @@ function render_route(string $path, array $c): array {
                 . '<div><a href="/categories" class="inline-block bg-copper text-white font-semibold py-[16px] px-[40px] rounded-[8px] text-base md:text-lg uppercase tracking-widest">Вижте коледните предложения</a></div>'
                 . '</div></div></div></section>';
             $h = '<p>' . e($s['siteDescription'] ?? '') . '</p>';
+            $h .= '<h2>Кутия за офиса, доставена всеки месец</h2><p>Кафе, чай, нещо сладко и български вкусове за целия екип. <a href="/kutia-za-ofisa">Вижте кутията за офиса</a>.</p>';
             $h .= '<h2>Коледни корпоративни подаръци 2026</h2><p>Коледни подаръци за служители и клиенти с вашето лого – от концепция до доставка. <a href="/koledni-podaraci">Вижте коледните предложения</a>.</p>';
             $h .= '<p>Поемаме целия процес – от концепцията и подбора на продукти, през дизайна и персонализацията, до доставката.</p>';
             if (!empty($c['processSteps'])) {
@@ -413,6 +414,30 @@ function render_route(string $path, array $c): array {
             $page['schema'][] = ['@type' => 'AboutPage', 'url' => SITE_URL . '/about', 'about' => ['@id' => SITE_URL . '/#organization']];
             break;
 
+        // Keep in step with src/pages/OfficeBox.tsx.
+        case 'kutia-za-ofisa':
+            if ($id !== '') break;
+            $page['title'] = 'Кутия за офиса с месечна доставка' . $suffix;
+            $page['description'] = 'Месечна кутия за офиса с кафе, чай, сладки и български вкусове за екипа. Плюс подаръци за рождени дни и нови служители. Поискайте месечен план.';
+            $page['image'] = SITE_URL . '/images/event-zavarshen-proekt.jpg';
+            $faqs = [
+                ['question' => 'Колко струва кутията за офиса?', 'answer' => 'Цената зависи от броя хора и съдържанието. Кажете ни колко сте и какъв е месечният ви бюджет и ще ви изпратим предложение до 1 работен ден.'],
+                ['question' => 'Еднакво ли е съдържанието всеки месец?', 'answer' => 'Не е задължително. Можем да сменяме продуктите всеки месец или да запазим любимите на екипа.'],
+                ['question' => 'Може ли кутията да е с нашето лого?', 'answer' => 'Да. Можем да добавим логото ви върху кутията, картичката или етикетите. Уточняваме вариантите в офертата.'],
+                ['question' => 'Можем ли да добавим и подаръци за рождени дни?', 'answer' => 'Да. Подаръците за рождени дни, нови служители и лични поводи могат да вървят заедно с кутията за офиса или отделно.'],
+            ];
+            $h = '<h1>Кутия за офиса, доставена всеки месец</h1><p>Кафе, чай, нещо сладко и български вкусове за целия екип. Уговаряме се веднъж, а ние подбираме, опаковаме и доставяме всеки месец.</p>'
+                . '<h2>Какво може да има вътре</h2><ul><li><strong>Кафе и чай</strong> – Подбрани кафета и чайове за общата кухня.</li><li><strong>Нещо сладко</strong> – Шоколад, бисквити и дребни изкушения за споделяне.</li><li><strong>Български вкусове</strong> – Гурме продукти от малки български производители.</li><li><strong>Сезонен акцент</strong> – Различна изненада според месеца и празниците в него.</li></ul>'
+                . '<h2>Как работи</h2><ol><li><strong>Разказвате ни за екипа</strong> – Колко сте, какво обичате и какво не бива да има в кутията.</li><li><strong>Подготвяме предложение</strong> – Съдържание и месечна цена според броя хора и бюджета ви.</li><li><strong>Доставяме всеки месец</strong> – Кутията пристига в офиса, без да поръчвате отново.</li></ol>'
+                . '<h2>Подаръци за хората в екипа, през цялата година</h2><ul><li><strong>Рождени дни</strong> – Подарък за всеки колега, с картичка с неговото име.</li><li><strong>Нови служители</strong> – Кутия за добре дошли за първия работен ден.</li><li><strong>Лични поводи</strong> – Юбилей във фирмата, сватба, бебе или пенсиониране.</li></ul><ul><li><strong>12 €</strong> без ДДС – Жест. Малък знак на внимание с картичка.</li><li><strong>20 €</strong> без ДДС – Внимание. Комплект от няколко продукта в подаръчна кутия.</li><li><strong>35 €</strong> без ДДС – Специален повод. По-богата кутия за юбилеи и важни моменти.</li></ul>'
+                . '<h2>Често задавани въпроси</h2>';
+            foreach ($faqs as $f) $h .= '<h3>' . e($f['question']) . '</h3><p>' . e($f['answer']) . '</p>';
+            $page['html'] = $h . '<p><a href="/contact">Поискайте месечен план</a></p>';
+            $page['schema'][] = breadcrumbs([$home, ['Кутия за офиса', '/kutia-za-ofisa']]);
+            $page['schema'][] = ['@type' => 'Service', 'name' => 'Месечна кутия за офиса', 'description' => $page['description'], 'url' => SITE_URL . '/kutia-za-ofisa', 'provider' => ['@id' => SITE_URL . '/#organization'], 'areaServed' => 'BG'];
+            $page['schema'][] = faq_schema($faqs);
+            break;
+
         case 'katalozi':
             if ($id !== '') break;
             $active = array_values(array_filter($c['catalogs'] ?? [], fn($x) => ($x['status'] ?? '') === 'active'));
@@ -600,7 +625,7 @@ function render_route(string $path, array $c): array {
 }
 
 function site_urls(array $c): array {
-    $urls = ['/', '/katalozi', '/categories', '/services', '/case-studies', '/concepts', '/about', '/contact', '/politika-za-poveritelnost', '/politika-za-biskvitki', '/resursi'];
+    $urls = ['/', '/kutia-za-ofisa', '/katalozi', '/categories', '/services', '/case-studies', '/concepts', '/about', '/contact', '/politika-za-poveritelnost', '/politika-za-biskvitki', '/resursi'];
     foreach ($c['resources'] ?? [] as $x) if (!empty($x['id']) && empty($x['hidden'])) $urls[] = '/resursi/' . $x['id'];
     foreach ($c['themePages'] ?? [] as $x) if (!empty($x['id']) && empty($x['hidden'])) $urls[] = '/' . $x['id'];
     foreach ($c['categories'] ?? [] as $x) $urls[] = '/category/' . $x['id'];

@@ -19,6 +19,7 @@ const Catalogs = lazy(() => import('./pages/Catalogs'));
 const ThemePage = lazy(() => import('./pages/ThemePage'));
 const Privacy = lazy(() => import('./pages/Privacy'));
 const CookiePolicy = lazy(() => import('./pages/CookiePolicy'));
+const OfficeBox = lazy(() => import('./pages/OfficeBox'));
 const Resources = lazy(() => import('./pages/Resources'));
 const ResourceDetail = lazy(() => import('./pages/ResourceDetail'));
 
@@ -56,6 +57,7 @@ const PageMeta = () => {
       about: 'За нас – партньор за корпоративни подаръци',
       contact: 'Запитване и оферта за корпоративни подаръци',
       categories: 'Корпоративни подаръчни кутии – всички продукти',
+      'kutia-za-ofisa': 'Кутия за офиса с месечна доставка',
       katalozi: 'Каталози с корпоративни подаръци – идеи и цени',
       'politika-za-poveritelnost': 'Политика за поверителност',
       'politika-za-biskvitki': 'Политика за бисквитки',
@@ -63,6 +65,7 @@ const PageMeta = () => {
     };
     let page = fixed[section] || '';
     let description = settings.siteDescription;
+    if (section === 'kutia-za-ofisa') description = 'Месечна кутия за офиса с кафе, чай, сладки и български вкусове за екипа. Плюс подаръци за рождени дни и нови служители. Поискайте месечен план.';
     if (section === 'category') {
       const c = categories.find(x => x.id === id);
       if (c) { page = c.seoTitle || c.title; description = c.metaDescription || c.description || description; }
@@ -111,6 +114,7 @@ export default function App() {
             <Route path="/categories" element={<Categories />} />
             <Route path="/category/:id" element={<CategoryDetail />} />
             <Route path="/product/:id" element={<ProductDetail />} />
+            <Route path="/kutia-za-ofisa" element={<OfficeBox />} />
             <Route path="/katalozi" element={<Catalogs />} />
             <Route path="/politika-za-poveritelnost" element={<Privacy />} />
             <Route path="/politika-za-biskvitki" element={<CookiePolicy />} />
