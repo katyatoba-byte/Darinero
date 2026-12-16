@@ -69,9 +69,9 @@ export default function CaseStudyDetail() {
     return (
       <div className="pt-32 pb-24 bg-white min-h-screen flex items-center justify-center">
         <div className="text-center">
-          <h1 className="text-4xl mb-8">Case Study не е намерен</h1>
+          <h1 className="text-4xl mb-8">Проектът не е намерен</h1>
           <Link to="/case-studies" className="text-copper font-bold uppercase tracking-widest">
-            Обратно към всички Case Studies
+            Обратно към всички проекти
           </Link>
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function CaseStudyDetail() {
   const faqs = (cs.faqs || []).filter((f: any) => f.question && f.answer);
   const openOffer = (position: string) => {
     track('case_study_cta_click', { case_study_id: cs.id, cta_position: position });
-    offer.open({ source: `Case study: ${cs.title}`, message: `Искаме подобно решение като в проекта „${cs.title}“.` });
+    offer.open({ source: `Проект: ${cs.title}`, message: `Искаме подобно решение като в проекта „${cs.title}“.` });
   };
 
   return (
@@ -93,7 +93,7 @@ export default function CaseStudyDetail() {
           animate={{ opacity: 1, y: 0 }}
           className="mb-16"
         >
-          <Breadcrumbs className="!mb-0" items={[{ label: 'Case Studies', to: '/case-studies' }, { label: cs.title }]} />
+          <Breadcrumbs className="!mb-0" items={[{ label: 'Проекти', to: '/case-studies' }, { label: cs.title }]} />
           <h1 className={`${cs.ctaTop ? 'text-4xl md:text-6xl' : 'text-5xl md:text-7xl'} mt-8 mb-4`}>{cs.title}</h1>
           {cs.subtitle && <p className="text-xl text-copper font-serif italic mb-12">{cs.subtitle}</p>}
           {cs.ctaTop && <button type="button" onClick={() => openOffer('top')} className="btn-premium mb-12">{cs.ctaTop}</button>}
@@ -267,7 +267,7 @@ export default function CaseStudyDetail() {
         )}
 
         <section className="pt-24 border-t border-gray-100">
-          <h2 className="text-3xl mb-12">Още Case Studies</h2>
+          <h2 className="text-3xl mb-12">Още проекти</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-12">
             {Object.entries(CASE_STUDIES)
               .filter(([key]) => key !== id)

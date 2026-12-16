@@ -150,7 +150,7 @@ function faq_schema(array $faqs): ?array {
 }
 
 function nav_html(): string {
-    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Case Studies', '/category/event-boxes' => 'Подаръци за събития', '/concepts' => 'Концепции', '/about' => 'За нас', '/contact' => 'Контакт'];
+    $links = ['/' => 'Начало', '/katalozi' => 'Каталог', '/categories' => 'Продукти', '/services' => 'Услуги', '/case-studies' => 'Проекти', '/category/event-boxes' => 'Подаръци за събития', '/concepts' => 'Концепции', '/about' => 'За нас', '/contact' => 'Контакт'];
     $h = '<nav aria-label="Основна навигация"><ul>';
     foreach ($links as $href => $label) $h .= '<li><a href="' . e($href) . '">' . e($label) . '</a></li>';
     return $h . '</ul></nav>';
@@ -211,7 +211,7 @@ function render_route(string $path, array $c): array {
             }
             $h .= '<h2>Каталог</h2><ul>';
             foreach ($c['categories'] ?? [] as $cat) $h .= '<li><a href="/category/' . e($cat['id']) . '">' . e($cat['title']) . '</a> – ' . e($cat['description'] ?? '') . '</li>';
-            $h .= '</ul><h2>Case Studies</h2><ul>';
+            $h .= '</ul><h2>Проекти</h2><ul>';
             foreach ($c['caseStudies'] ?? [] as $cs) $h .= '<li><a href="/case-study/' . e($cs['id']) . '">' . e($cs['title']) . '</a> – ' . e($cs['shortSummary'] ?? '') . '</li>';
             $h .= '</ul>';
             $page['html'] = $h;
@@ -319,12 +319,12 @@ function render_route(string $path, array $c): array {
             break;
 
         case 'case-studies':
-            $page['title'] = 'Case Studies – реализирани проекти за корпоративни подаръци' . $suffix;
+            $page['title'] = 'Реализирани проекти за корпоративни подаръци' . $suffix;
             $page['description'] = 'Реални проекти на DARINERO за корпоративни подаръци: ' . implode(', ', array_filter(array_map(fn($x) => $x['client'] ?? '', $c['caseStudies'] ?? []))) . '.';
             $h = '<h1>Реализирани проекти за корпоративни подаръци</h1><p>Реални истории за мащабни проекти, кратки срокове и безкомпромисно качество.</p><ul>';
             foreach ($c['caseStudies'] ?? [] as $cs) $h .= '<li><h2><a href="/case-study/' . e($cs['id']) . '">' . e($cs['title']) . '</a></h2><p>' . e($cs['shortSummary'] ?? '') . '</p></li>';
             $page['html'] = $h . '</ul>';
-            $page['schema'][] = breadcrumbs([$home, ['Case Studies', '/case-studies']]);
+            $page['schema'][] = breadcrumbs([$home, ['Проекти', '/case-studies']]);
             $page['schema'][] = item_list('Реализирани проекти', array_map(fn($x) => [$x['title'], '/case-study/' . $x['id']], $c['caseStudies'] ?? []));
             break;
 
@@ -371,7 +371,7 @@ function render_route(string $path, array $c): array {
             if ($imgs) $page['schema'][] = ['@type' => 'ImageGallery', 'name' => $cs['title'], 'image' => array_map('abs_url', $imgs)];
             if (!empty($cs['ctaBottomTitle'])) $h .= '<h2>' . e($cs['ctaBottomTitle']) . '</h2>' . rich_text((string) ($cs['ctaBottomText'] ?? ''));
             $page['html'] = $h . '<p><a href="/contact">' . e(($cs['ctaBottom'] ?? '') ?: 'Искате подобен резултат? Изпратете запитване') . '</a></p></article>';
-            $page['schema'][] = breadcrumbs([$home, ['Case Studies', '/case-studies'], [$cs['title'], '/case-study/' . $id]]);
+            $page['schema'][] = breadcrumbs([$home, ['Проекти', '/case-studies'], [$cs['title'], '/case-study/' . $id]]);
             $page['schema'][] = array_filter([
                 '@type' => 'Article', 'headline' => mb_substr($cs['title'], 0, 110), 'description' => $page['description'],
                 'image' => $page['image'] ?: null, 'inLanguage' => 'bg',

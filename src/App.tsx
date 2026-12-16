@@ -50,7 +50,7 @@ const PageMeta = () => {
     // Keep identical to the titles in public/_seo.php.
     const fixed: Record<string, string> = {
       services: 'Дизайн, брандиране и доставка на корпоративни подаръци',
-      'case-studies': 'Case Studies – реализирани проекти за корпоративни подаръци',
+      'case-studies': 'Реализирани проекти за корпоративни подаръци',
       concepts: 'Концепции за корпоративни подаръци',
       about: 'За нас – партньор за корпоративни подаръци',
       contact: 'Запитване и оферта за корпоративни подаръци',

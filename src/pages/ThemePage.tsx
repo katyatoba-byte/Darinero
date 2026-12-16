@@ -193,7 +193,7 @@ const ThemePage = ({ slug }: { slug: string }) => {
           <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold">Вижте още</span>
           <Link to="/katalozi" className="text-navy hover:text-copper">Всички каталози</Link>
           {others.map(p => <Link key={p.id} to={'/' + p.id} className="text-navy hover:text-copper">{p.name}</Link>)}
-          <Link to="/case-studies" className="text-navy hover:text-copper">Case Studies</Link>
+          <Link to="/case-studies" className="text-navy hover:text-copper">Проекти</Link>
         </div>
       </section>
 

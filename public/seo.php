@@ -45,7 +45,7 @@ if ($type === 'llms') {
         $bits = array_filter([$p['positioning'] ?? '', !empty($p['budget']) ? 'Бюджет: ' . $p['budget'] : '', !empty($p['minQuantity']) ? 'Минимум: ' . $p['minQuantity'] : '']);
         $out .= '- [' . $p['title'] . '](' . SITE_URL . '/product/' . $p['id'] . '): ' . trim_text(implode('. ', $bits), 240) . "\n";
     }
-    $out .= "\n## Case Studies\n\n";
+    $out .= "\n## Проекти\n\n";
     foreach ($content['caseStudies'] ?? [] as $cs) {
         $out .= '- [' . $cs['title'] . '](' . SITE_URL . '/case-study/' . $cs['id'] . '): ' . trim_text($cs['shortSummary'] ?? '', 240) . "\n";
     }
