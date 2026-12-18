@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { getIndustries, slugify } from '../industries';
+import { findIndustry, getIndustries, industryGroup } from '../industries';
 
 import { useContent } from '../content';
 import CoverImage from '../components/CoverImage';
@@ -11,8 +11,8 @@ export default function CaseStudies() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const industries = getIndustries(caseStudies);
-  const active = industries.find(i => i.slug === params.get('industriya')) || null;
-  const visible = active ? caseStudies.filter(cs => slugify(cs.industry || '') === active.slug) : caseStudies;
+  const active = findIndustry(caseStudies, params.get('industriya'));
+  const visible = active ? caseStudies.filter(cs => industryGroup(cs.industry) === active.name) : caseStudies;
   const CASE_STUDIES = visible.map(cs => ({ id: cs.id, title: cs.title, summary: cs.shortSummary || '', image: cs.cardImage || cs.image || '', client: cs.client || '' }));
   return (
     <div className="pt-28 md:pt-32 pb-24 bg-offwhite min-h-screen">
@@ -31,8 +31,7 @@ export default function CaseStudies() {
 
         {industries.length > 0 && (
           <nav aria-label="Филтър по индустрия" className="mb-10 md:mb-12 md:-mt-12">
-            {/* Phone: one compact dropdown instead of many buttons */}
-            <label className="md:hidden block">
+            <label className="block md:max-w-md">
               <span className="block text-xs uppercase tracking-widest font-bold text-navy/60 mb-2">Индустрия</span>
               <select
                 className="w-full bg-white border border-gray-200 px-4 py-3 text-base text-navy focus:border-copper outline-none"
@@ -43,17 +42,6 @@ export default function CaseStudies() {
                 {industries.map(ind => <option key={ind.slug} value={ind.slug}>{ind.name} ({ind.count})</option>)}
               </select>
             </label>
-            <p className="hidden md:block text-xs uppercase tracking-widest font-bold text-navy/60 mb-4">Индустрия</p>
-            <ul className="hidden md:flex flex-wrap gap-3">
-              <li>
-                <Link to="/case-studies" aria-current={!active ? 'page' : undefined} className={`inline-block px-4 py-2 text-sm border transition-colors ${!active ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-gray-200 hover:border-copper'}`}>Всички ({caseStudies.length})</Link>
-              </li>
-              {industries.map(ind => (
-                <li key={ind.slug}>
-                  <Link to={`/case-studies?industriya=${ind.slug}`} aria-current={active?.slug === ind.slug ? 'page' : undefined} className={`inline-block px-4 py-2 text-sm border transition-colors ${active?.slug === ind.slug ? 'bg-navy text-white border-navy' : 'bg-white text-navy border-gray-200 hover:border-copper'}`}>{ind.name} ({ind.count})</Link>
-                </li>
-              ))}
-            </ul>
           </nav>
         )}
 
