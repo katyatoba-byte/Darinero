@@ -43,10 +43,22 @@ const ScrollToTop = () => {
   return null;
 };
 
+const metaDescription = () => document.querySelector('meta[name="description"]');
+// The description public/index.php wrote for the first page (canonical is only present when PHP rendered it).
+const ssrDescription = document.querySelector('link[rel="canonical"]') ? metaDescription()?.getAttribute('content') || '' : '';
+
+// Same shortening as trim_text() in public/_seo.php.
+const trimText = (text?: string, len = 160) => {
+  const s = (text || '').replace(/•/g, '').replace(/\s+/g, ' ').trim();
+  const chars = Array.from(s);
+  return chars.length > len ? chars.slice(0, len - 1).join('').trimEnd() + '…' : s;
+};
+const titles = (items?: { title?: string }[]) => (items || []).map(x => x.title).join(', ');
+
 // Sets a meaningful <title> and meta description for every page.
 const PageMeta = () => {
   const { pathname } = useLocation();
-  const { settings, categories, products, caseStudies, themePages, resources } = useContent();
+  const { settings, categories, products, caseStudies, themePages, resources, concepts, services } = useContent();
   useEffect(() => {
     const [, section, id] = pathname.split('/');
     // Keep identical to the titles in public/_seo.php.
@@ -64,30 +76,44 @@ const PageMeta = () => {
       resursi: 'Идеи и съвети за корпоративни подаръци',
     };
     let page = fixed[section] || '';
-    let description = settings.siteDescription;
-    if (section === 'kutia-za-ofisa') description = 'Определяте месечен бюджет и всеки месец получавате различни сезонни продукти за целия офис. Поискайте месечен план от DARINERO.';
+    // Keep identical to the descriptions in public/_seo.php.
+    const fixedDescription: Record<string, string> = {
+      services: `Услуги на DARINERO: ${titles(services)}.`,
+      'case-studies': `Реални проекти на DARINERO за корпоративни подаръци: ${caseStudies.map(x => x.client).filter(Boolean).join(', ')}.`,
+      concepts: `Концепции за корпоративни подаръци: ${titles(concepts)}.`,
+      about: 'DARINERO (Даринеро ООД) – партньор за корпоративни подаръци: концепция, подбор на продукти, персонализация с лого и доставка.',
+      contact: `Свържете се с DARINERO за корпоративни подаръци: ${settings.email || ''}, ${settings.phone || ''}. Отговаряме с оферта до 1 работен ден.`,
+      categories: `Каталог с корпоративни подаръци и подаръчни кутии: ${titles(categories)}.`,
+      'kutia-za-ofisa': 'Определяте месечен бюджет и всеки месец получавате различни сезонни продукти за целия офис. Поискайте месечен план от DARINERO.',
+      katalozi: 'Разгледайте каталозите на Darinero с готови и персонализирани корпоративни подаръци за Коледа, 8 март, onboarding и бизнес партньори.',
+      'politika-za-poveritelnost': 'Как Даринеро ООД събира, използва и пази личните данни от формите за запитване, каталог и бюлетин, и какви са вашите права.',
+      'politika-za-biskvitki': 'Кои бисквитки използва darinero.com, за какво служат, колко дълго се пазят и как да промените избора си.',
+      resursi: 'Конкретни отговори за корпоративните подаръци: цени и бюджети, срокове за брандиране, доставка до много адреси, годишно планиране. Основани на реални поръчки.',
+    };
+    let description = fixedDescription[section] || settings.siteDescription;
     if (section === 'category') {
       const c = categories.find(x => x.id === id);
-      if (c) { page = c.seoTitle || c.title; description = c.metaDescription || c.description || description; }
+      if (c) { page = c.seoTitle || c.title; description = trimText(c.metaDescription || c.description) || description; }
     } else if (section === 'product') {
       const p = products.find(x => x.id === id);
-      if (p) { page = p.seoTitle || p.title; description = p.metaDescription || p.positioning || description; }
+      if (p) { page = p.seoTitle || p.title; description = trimText(p.metaDescription || `${p.positioning || ''}. ${p.description || ''}`); }
     } else if (!id && themePages.some(t => t.id === section)) {
       const t = themePages.find(x => x.id === section)!;
-      page = t.seoTitle || t.name; description = t.metaDescription || description;
+      page = t.seoTitle || t.name; description = trimText(t.metaDescription ?? t.intro) || description;
     } else if (section === 'resursi' && id) {
       const r = (resources || []).find(x => x.id === id);
-      if (r) { page = r.seoTitle || r.title; description = r.metaDescription || r.answer || description; }
+      if (r) { page = r.seoTitle || r.title; description = trimText(r.metaDescription || r.answer) || description; }
     } else if (section === 'case-study') {
       const cs = caseStudies.find(x => x.id === id);
-      if (cs) { page = cs.seoTitle || cs.title; description = cs.metaDescription || cs.shortSummary || description; }
+      if (cs) { page = cs.seoTitle || cs.title; description = trimText(cs.metaDescription) || trimText(cs.shortSummary) || trimText(cs.summary) || description; }
     }
     document.title = page ? `${page} | DARINERO` : settings.siteTitle;
     trackPageView(pathname);
-    let meta = document.querySelector('meta[name="description"]');
+    if (pathname === ssrPath && ssrDescription) description = ssrDescription;
+    let meta = metaDescription();
     if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'description'); document.head.appendChild(meta); }
     meta.setAttribute('content', description);
-  }, [pathname, settings, categories, products, caseStudies, themePages, resources]);
+  }, [pathname, settings, categories, products, caseStudies, themePages, resources, concepts, services]);
   return null;
 };
 
