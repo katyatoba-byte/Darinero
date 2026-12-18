@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
+import { categoryPath } from '../paths';
 import { useContent } from '../content';
 
 const Categories = () => {
@@ -31,7 +32,7 @@ const Categories = () => {
                 transition={{ delay: idx * 0.1 }}
                 className="group bg-white border border-navy/5 overflow-hidden shadow-sm hover:shadow-md transition-all"
               >
-                <Link to={`/category/${category.id}`} className="block aspect-[16/10] overflow-hidden relative">
+                <Link to={categoryPath(category.id)} className="block aspect-[16/10] overflow-hidden relative">
                   <img 
                     src={category.image} 
                     alt={category.title} 
@@ -41,14 +42,14 @@ const Categories = () => {
                   <div className="absolute inset-0 bg-navy/0 group-hover:bg-navy/10 transition-colors"></div>
                 </Link>
                 <div className="p-8">
-                  <Link to={`/category/${category.id}`}>
+                  <Link to={categoryPath(category.id)}>
                     <h2 className="text-2xl font-serif mb-4 text-navy hover:text-copper transition-colors">{category.title}</h2>
                   </Link>
                   <p className="text-charcoal font-light mb-8 line-clamp-2">
                     {category.description}
                   </p>
                   <Link 
-                    to={`/category/${category.id}`} 
+                    to={categoryPath(category.id)} 
                     className="inline-flex items-center gap-2 text-copper font-bold uppercase text-xs tracking-widest hover:gap-4 transition-all"
                   >
                     Разгледай <span className="text-lg">→</span>

@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { motion } from 'motion/react';
 import { Check, ChevronDown, Plus, Minus } from 'lucide-react';
+import { categoryPath } from '../paths';
 import { useContent } from '../content';
 import ProductCustomizer from '../components/ProductCustomizer';
 import QuickOrder from '../components/QuickOrder';
@@ -69,7 +70,7 @@ const ProductDetail = () => {
         <div className="max-w-7xl mx-auto">
           {product.isReadyProposal ? (
             <div className="space-y-16">
-              <Breadcrumbs items={[{ label: 'Каталог', to: '/categories' }, { label: category?.title || '', to: `/category/${product.categoryId}` }, { label: product.title }]} />
+              <Breadcrumbs items={[{ label: 'Каталог', to: '/categories' }, { label: category?.title || '', to: categoryPath(product.categoryId) }, { label: product.title }]} />
               <QuickOrder product={product} onInquiry={handleInquiry} />
               
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start pt-16 border-t border-navy/5">
@@ -200,7 +201,7 @@ const ProductDetail = () => {
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-start">
               <div className="space-y-8">
-                <Breadcrumbs items={[{ label: 'Каталог', to: '/categories' }, { label: category?.title || '', to: `/category/${product.categoryId}` }, { label: product.title }]} />
+                <Breadcrumbs items={[{ label: 'Каталог', to: '/categories' }, { label: category?.title || '', to: categoryPath(product.categoryId) }, { label: product.title }]} />
                 <h1 className="text-5xl md:text-6xl font-serif text-navy">{product.title}</h1>
                 <p className="text-2xl text-copper font-light italic">{product.positioning}</p>
                 <p className="text-charcoal font-light leading-relaxed text-lg whitespace-pre-wrap">

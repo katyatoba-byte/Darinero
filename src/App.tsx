@@ -1,10 +1,11 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import BackToTop from './components/BackToTop';
 import Home from './pages/Home';
 import { ssrMain, ssrPath } from './ssr';
+import { EMPLOYEES_CATEGORY, EMPLOYEES_PATH } from './paths';
 // Every page except the home page is loaded on demand, so the first visit downloads less JavaScript.
 const Services = lazy(() => import('./pages/Services'));
 const CaseStudies = lazy(() => import('./pages/CaseStudies'));
@@ -14,6 +15,7 @@ const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Categories = lazy(() => import('./pages/Categories'));
 const CategoryDetail = lazy(() => import('./pages/CategoryDetail'));
+const EmployeeGifts = lazy(() => import('./pages/EmployeeGifts'));
 const ProductDetail = lazy(() => import('./pages/ProductDetail'));
 const Catalogs = lazy(() => import('./pages/Catalogs'));
 const ThemePage = lazy(() => import('./pages/ThemePage'));
@@ -91,8 +93,8 @@ const PageMeta = () => {
       resursi: 'Конкретни отговори за корпоративните подаръци: цени и бюджети, срокове за брандиране, доставка до много адреси, годишно планиране. Основани на реални поръчки.',
     };
     let description = fixedDescription[section] || settings.siteDescription;
-    if (section === 'category') {
-      const c = categories.find(x => x.id === id);
+    if (section === 'category' || pathname === EMPLOYEES_PATH) {
+      const c = categories.find(x => x.id === (pathname === EMPLOYEES_PATH ? EMPLOYEES_CATEGORY : id));
       if (c) { page = c.seoTitle || c.title; description = trimText(c.metaDescription || c.description) || description; }
     } else if (section === 'product') {
       const p = products.find(x => x.id === id);
@@ -138,6 +140,8 @@ export default function App() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/categories" element={<Categories />} />
+            <Route path={EMPLOYEES_PATH} element={<EmployeeGifts />} />
+            <Route path={`/category/${EMPLOYEES_CATEGORY}`} element={<Navigate to={EMPLOYEES_PATH} replace />} />
             <Route path="/category/:id" element={<CategoryDetail />} />
             <Route path="/product/:id" element={<ProductDetail />} />
             <Route path="/kutia-za-ofisa" element={<OfficeBox />} />

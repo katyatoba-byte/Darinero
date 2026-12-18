@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router-dom';
 import Breadcrumbs from '../components/Breadcrumbs';
 import { Gift, Palette, Truck, ChevronDown, Clock } from 'lucide-react';
+import { categoryPath } from '../paths';
 import { useContent } from '../content';
 import CoverImage from '../components/CoverImage';
 import RelatedCases from '../components/RelatedCases';
@@ -127,7 +128,7 @@ const ThemePage = ({ slug }: { slug: string }) => {
             {relCategories.length > 0 && (
               <div className="flex flex-wrap gap-x-8 gap-y-3 items-center mt-12">
                 <span className="text-copper uppercase tracking-[0.3em] text-xs font-bold">Категории</span>
-                {relCategories.map(c => <Link key={c.id} to={'/category/' + c.id} className="text-navy hover:text-copper underline underline-offset-4">{c.title}</Link>)}
+                {relCategories.map(c => <Link key={c.id} to={categoryPath(c.id)} className="text-navy hover:text-copper underline underline-offset-4">{c.title}</Link>)}
               </div>
             )}
           </div>

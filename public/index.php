@@ -20,6 +20,12 @@ if ($path !== '/' && str_ends_with($path, '/')) {
     exit;
 }
 
+// Categories that moved to their own address.
+if (str_starts_with($path, '/category/') && isset(CATEGORY_PATHS[substr($path, 10)])) {
+    header('Location: ' . CATEGORY_PATHS[substr($path, 10)], true, 301);
+    exit;
+}
+
 $content = load_content();
 $page = render_route($path, $content);
 http_response_code($page['status']);

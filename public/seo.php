@@ -38,7 +38,7 @@ if ($type === 'llms') {
     }
     $out .= "\n## Каталог\n\n";
     foreach ($content['categories'] ?? [] as $cat) {
-        $out .= '- [' . $cat['title'] . '](' . SITE_URL . '/category/' . $cat['id'] . '): ' . trim_text($cat['description'] ?? '', 200) . "\n";
+        $out .= '- [' . $cat['title'] . '](' . SITE_URL . category_path($cat['id']) . '): ' . trim_text($cat['description'] ?? '', 200) . "\n";
     }
     $out .= "\n## Продукти\n\n";
     foreach ($content['products'] ?? [] as $p) {

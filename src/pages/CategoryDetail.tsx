@@ -6,16 +6,6 @@ import { motion } from 'motion/react';
 import { useContent } from '../content';
 import RelatedCases from '../components/RelatedCases';
 
-// Photos of our own orders, shown on the page for employee gifts. Each one leads to its project or product.
-const EMPLOYEE_PHOTOS = [
-  { title: 'Вино, шоколад и дъска с гравирано лого', alt: 'Подаръчна кутия за служители с вино, шоколад и дървена дъска', img: '/api/img.php?f=1586dd5d0efb97430ff18291.jpg', to: '/case-study/industrialna-kompania-koleda-935-komplekta' },
-  { title: 'Занаятчийски бонбони с лого', alt: 'Занаятчийски бонбони с персонализиран таг и синя панделка', img: '/api/img.php?f=ec023bafca9d31c26a794975.jpg', to: '/case-study/zanayatchiyski-bonboni-koledno-parti' },
-  { title: 'Комплект за 15 септември', alt: 'Подаръчен комплект за 15 септември за деца на служители', img: '/images/case-studies/na-dobar-chas-komplekt.jpg', to: '/case-study/komplekti-15-septemvri-75-deca' },
-  { title: 'Вино, шоколад и играчка с лого', alt: 'Коледен комплект с вино, шоколад и дървена играчка с лого', img: '/api/img.php?f=035d7eee51d947e720102754.jpg', to: '/case-study/450-korporativni-koledni-podaraka' },
-  { title: 'Гравирани дървени играчки', alt: 'Гравирани дървени играчки със златиста панделка', img: '/api/img.php?f=45a1af3cf24150bd4913d184.jpg', to: '/case-study/450-korporativni-koledni-podaraka' },
-  { title: 'Бонбони с персонализиран таг', alt: 'Занаятчийски бонбони с персонализиран таг и панделка', img: '/api/img.php?f=c7716f316a0a600cdd2097c3.jpg', to: '/product/zanayatchiyski-bonboni-personaliziran-tag' },
-];
-
 const CategoryDetail = () => {
   const { categories: CATEGORIES, products: PRODUCTS } = useContent();
   const { id } = useParams();
@@ -47,37 +37,6 @@ const CategoryDetail = () => {
               </div>
             )}
           </motion.div>
-
-          {category.id === 'christmas-employees' && (
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="mb-24"
-            >
-              <div className="flex items-center gap-4 mb-12">
-                <h2 className="text-xs font-bold uppercase tracking-[0.3em] text-copper">Подаръци, които сме изработили</h2>
-                <div className="h-[1px] flex-1 bg-navy/10"></div>
-              </div>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-8">
-                {EMPLOYEE_PHOTOS.map(item => (
-                  <Link key={item.img} to={item.to} className="group overflow-hidden bg-white border border-navy/5 shadow-sm">
-                    <div className="aspect-[4/3] overflow-hidden">
-                      <img
-                        src={item.img}
-                        alt={item.alt}
-                        loading="lazy"
-                        className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
-                      />
-                    </div>
-                    <div className="p-4 md:p-6 text-center">
-                      <h3 className="font-serif text-base md:text-lg text-navy group-hover:text-copper transition-colors">{item.title}</h3>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </motion.div>
-          )}
 
           {mainProducts.length > 0 && (
             <div className="mb-24">
