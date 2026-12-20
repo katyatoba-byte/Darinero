@@ -34,7 +34,7 @@ const Hero = () => {
                 to="/categories" 
                 className="inline-block bg-copper hover:bg-[#C19B2E] text-white font-semibold py-[16px] px-[40px] rounded-[8px] transition-all duration-300 shadow-[0_10px_30px_rgba(212,175,55,0.3)] hover:shadow-[0_15px_40px_rgba(212,175,55,0.4)] text-base md:text-lg uppercase tracking-widest"
               >
-                Вижте коледните предложения
+                Вижте предложенията
               </Link>
             </div>
           </div>
